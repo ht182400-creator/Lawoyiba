@@ -1,6 +1,6 @@
 # 需求追踪矩阵（策划 → 实现 → 测试）
 
-> 版本：v0.6.1　｜　更新日期：2026-12-29　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
+> 版本：v0.6.2　｜　更新日期：2026-12-29　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
 > 作用：让每条已实现策划条款都能定位到代码与用例；新增需求时先在此登记再开发。
 
 ## 1　原版拆扣（v0.1，`策划书.md` 第 03–04 节）
@@ -70,6 +70,10 @@
 | REQ-R04 20 关旧档、海龟与珊瑚解锁 | tide-state.js / port-state.js / reef-view.js / port-view.js | REEF-05、REEF-06 |
 | REQ-R05 四章选关、进度显示与名册直达 | chart.js / tide.css / tide-app.js | REEF-06、GAP-06 |
 | REQ-R06 特殊块说明，主线及每日题的键盘、鼠标和触屏操作 | tide-app.js / tide.css / tide.html | TIP-01 |
+
+## 航海图兼容性
+
+REQ-R07 由 tide.html 和 tide.css 实现。航海图按竖屏游戏区缩放，旋转后关卡和底部按钮保持可见，使用 MAP-01 回归。
 
 ## 4　未实现 / 规划中需求（不纳入当前验收）
 

@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.6.1",
+  "version": "v0.6.2",
   "updated": "2026-12-29",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 70,"gap": 1,"total": 71},
+  "caseCount": {"automated": 71,"gap": 1,"total": 72},
   "cases": [
     {
       "id": "ORG-01",
@@ -856,6 +856,18 @@
       "steps": ["复现逐浪六行一列浮标并悬停和聚焦","小屏轻点、取消、撤回及切换特殊块","完成第 21 关并在第 15 关锤击浮标"],
       "expected": {"result": "浮标随落点更新，说明不挡邻格，轻点选择不扣步星，无锤关不推荐锤击，直接拖动与锤击仍有效"},
       "automation": "node browser-check.cjs --tips-only",
+      "status": "PASS"
+    },
+    {
+      "id": "MAP-01",
+      "level": "浏览器",
+      "module": "tide.html / tide.css / chart.js",
+      "technique": "边界值与状态转换",
+      "title": "航海图在窗口缩放及旋转后仍可一屏选关",
+      "input": {"chapters": 4,"viewports": 11},
+      "steps": ["从第16关打开地图，切换每章并连续调整视口","模拟安全区和转屏","打开说明，点第24关，返回本关"],
+      "expected": {"result": "弹窗位于游戏区内，无需滚动，关卡、链接与按钮中心可点击"},
+      "automation": "node browser-check.cjs --chart-only",
       "status": "PASS"
     }
   ]

@@ -1,6 +1,6 @@
 # 测试用例库（可读版）
 
-> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **71** 项：已自动化 **70** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
+> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **72** 项：已自动化 **71** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
 > 场景 ID 由 JSON 维护，`*.test.js`、本文档与 [docs/TEST_REPORT.md](TEST_REPORT.md) 中一一对应。
 
 ## 1　原版拆扣单元用例（ORG-01 ~ ORG-06，6 项）
@@ -120,3 +120,7 @@
 | ID | 场景 | 预期 | 执行 | 状态 |
 |---|---|---|---|---|
 | TIP-01 | 悬停、键盘、触屏与移动后的特殊块 | 说明不挡邻格，不扣步星。拖动、锤击保持原行为 | node browser-check.cjs --tips-only | PASS |
+
+## 8　航海图自适应
+
+MAP-01 已通过。执行 `node browser-check.cjs --chart-only`，依次切换四章、调整 11 种视口及模拟安全区，确认弹窗不越出游戏画面、无需滚动、按钮可点击。

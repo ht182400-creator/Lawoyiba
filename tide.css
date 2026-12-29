@@ -1,10 +1,11 @@
 body{background:radial-gradient(ellipse at 50% 25%,#277b92,#103852 60%,#05243b)}
-main{touch-action:none;user-select:none;-webkit-user-select:none}
+main{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 main>button{touch-action:none}
 main>button.cell{cursor:grab}
 main>button.cell:active{cursor:grabbing}
 main>button:disabled{cursor:default}
-dialog{padding:4cqw 5cqw;font-size:3.9cqw;max-height:88dvh}
+/* showModal 进入顶层后，百分比宽度以视口为基准，cqw 则始终跟随 main。 */
+dialog{padding:4cqw 5cqw;font-size:3.9cqw;max-height:min(158cqw,var(--usable-height) * .91);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 dialog button{margin-top:2.3cqw;padding:2.6cqw}
 dialog.won{transform:translateY(min(30cqw,15dvh))}
 dialog a{display:inline-block;color:#176c87;margin-top:4cqw}
@@ -18,7 +19,6 @@ body.night{background:radial-gradient(ellipse at 50% 26%,#3b6287,#20294b 60%,#09
 
 body.dawn{background:radial-gradient(ellipse at 49% 8%,#f6ae84,#258395 54%,#103a53)}
 .chapters button{font-size:3.35cqw;line-height:1.45;padding:1.3cqw 1cqw;white-space:pre-line}
-dialog:has(.chapters) {padding-top:3.5cqw}
 
 body.port-open{background:radial-gradient(ellipse at 50% 20%,#53bdc2,#104a6a 60%,#05243b)}
 .port-open main>button:not(.port-control){display:none}
@@ -32,7 +32,7 @@ dialog.prize{transform:translateY(min(22cqw,11dvh));padding:3cqw 4cqw}
 
 
 body.reef:not(.port-open){background:radial-gradient(ellipse at 50% 12%,#a6ffe0,#1388a3 55%,#092e50)}
-dialog:has(.chapters){width:93%;padding:3cqw 4cqw;border-color:#b3f5ff;background:linear-gradient(#fcffff,#def9ff);touch-action:pan-y}
+dialog:has(.chapters){width:93cqw;padding:3cqw 4cqw;border-color:#b3f5ff;background:linear-gradient(#fcffff,#def9ff);touch-action:pan-y}
 dialog:has(.chapters) h2{font-size:5.6cqw;margin:1cqw 0 2cqw}
 .chapters button{font-size:3.25cqw;padding:1.1cqw .2cqw}
 dialog nav{position:relative;margin:2.4cqw 0 .5cqw;aspect-ratio:1;border-radius:4cqw;overflow:hidden;box-shadow:0 0 0 2px #5cbed1}
@@ -44,6 +44,18 @@ nav span{display:block;font-size:3.25cqw;line-height:1.45;color:#14526d}
 dialog:has(.chapters)>button{display:inline-block;width:47%;margin:2cqw 1%;padding:2cqw;font-size:4cqw}
 dialog:has(.chapters)>a{font-size:3.4cqw;margin:3cqw 0 0}
 dialog button:focus-visible{outline-color:#ff603b}
+
+/* 手机横屏时竖向游戏区很窄，保留关名和星级，缩小装饰间距。 */
+@container (max-width: 270px){
+  dialog:has(.chapters){width:97cqw;border-width:2px;border-radius:5cqw;padding:2cqw;font-size:5cqw}
+  dialog:has(.chapters) h2{font-size:6.4cqw;line-height:1.2}
+  .chapters{gap:0;padding:.6cqw}
+  .chapters button{font-size:4.7cqw;line-height:1.2;padding:1.2cqw 0;border-radius:2cqw}
+  dialog nav button{width:46%;height:20%;font-size:5.1cqw;line-height:1.16;border-width:1px}
+  nav span{font-size:4.6cqw;line-height:1.2}
+  dialog:has(.chapters)>button{font-size:5.4cqw;box-shadow:0 2px #75abc0}
+  dialog:has(.chapters)>a{font-size:5cqw;margin-top:1.5cqw}
+}
 
 /* 说明层不截获点击或滑动。左边界和宽度分别对应画布上的 144 和 256。 */
 #tile-tip{position:absolute;z-index:1;left:34.285714%;width:60.952381%;transform:translateY(-100%);pointer-events:none;

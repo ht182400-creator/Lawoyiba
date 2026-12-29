@@ -145,12 +145,57 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await page.setViewportSize({width:390,height:844});
       await page.evaluate(()=>localStorage.clear());await page.reload();
     }
+    // showModal 的定位参照是视口。检查边界以竖屏游戏区为准，不能只看窗口。
+    async function chartCheck(){
+      const sizes=[[980,882],[320,568],[390,844],[844,390],[568,320],[768,1024],[1024,768],[1366,768],[1920,1080],[539,900],[540,900]];
+      await go(16);await btn('选择关卡');
+      const check=async(count,where)=>{
+        const issues=await page.locator('dialog').evaluate((d,n)=>{
+          const errors=[],stage=document.querySelector('main').getBoundingClientRect();
+          const rect=d.getBoundingClientRect(),levels=[...d.querySelectorAll('nav button')];
+          const outside=(a,b)=>a.left<b.left-1||a.top<b.top-1||a.right>b.right+1||a.bottom>b.bottom+1;
+          if(outside(rect,stage))errors.push('dialog outside game');
+          if(levels.length!==n)errors.push('wrong level count');
+          for(const e of [d,...d.querySelectorAll('nav,button,a')]){
+            const r=e.getBoundingClientRect();
+            if(!r.width||!r.height||outside(r,rect)||e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1)
+              errors.push(e.tagName+' '+e.textContent.slice(0,16)+' overflow');
+            if(e.matches('button,a')&&!e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+              errors.push(e.textContent+' not reachable');
+          }
+          return errors;
+        },count);
+        assert.deepEqual(issues,[],where);
+      };
+      for(const [index,title] of ['冰湾救援','极光航线','双舟港','珊瑚海'].entries()){
+        await btn(new RegExp(title));
+        for(const [width,height] of sizes){
+          await page.setViewportSize({width,height});
+          await check(index<2?8:4,title+' '+width+'x'+height);
+        }
+      }
+      // 模拟带刘海和底部手势区的手机，检查弹窗打开时的旋转。
+      const safe=await page.addStyleTag({content:':root{--top:47px;--bottom:34px}'});
+      await page.setViewportSize({width:390,height:844});await check(4,'portrait safe area');
+      await safe.evaluate(e=>e.textContent=':root{--left:47px;--bottom:21px}');
+      await page.setViewportSize({width:844,height:390});await check(4,'landscape safe area');
+      await safe.evaluate(e=>e.remove());
+      await page.setViewportSize({width:980,height:882});
+      await btn('玩法说明');await btn('继续救援');assert.match(await status(),/长夜灯塔/);
+      await btn('选择关卡');await btn(/珊瑚海/);await btn(/24 · 星潮终章/);
+      assert.match(await status(),/星潮终章/);
+      await btn('选择关卡');await btn('返回本关');assert.match(await status(),/星潮终章/);
+      await page.setViewportSize({width:390,height:844});
+      assert.deepEqual(errors,[]);log('PASS chart 4 chapters x '+sizes.length+' sizes, safe areas, help, last level, return');
+    }
+    if(process.argv.includes('--chart-only')){await chartCheck();return}
     if(process.argv.includes('--tips-only')){await tileCheck();return}
     if(process.argv.includes('--reef-only')){await reefCheck();return}
     await portCheck();
     if(process.argv.includes('--port-only'))return;
     await reefCheck();
     await tileCheck();
+    await chartCheck();
     if(!process.argv.includes('--edges')){
     await go(1);
     await touch(17,18,true);await play([15,16],true);assert.match(await status(),/剩余3步/);
