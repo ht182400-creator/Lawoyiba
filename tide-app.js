@@ -10,17 +10,22 @@ const T=Tide,ls=TideLevels, row=i=>Math.floor(i/5), X=i=>cx(i%5),Y=i=>238+row(i)
 const ballY=(b,c)=>238+48*(6-T.height(b,c))-37;
 const mix=(a,b,f)=>a+(b-a)*f, smooth=x=>x*x*(3-2*x);
 const S=TideState,animals=['海豹','企鹅'],colors=['#ff994c','#4bebe0'];
-let side=0,storageOK=true,raw=null;
+let side=0,storageOK=true,raw=null,slot=0;
 function offline(e){
   if(storageOK)console.warn('浏览器未允许存档，成绩仅本局有效',e.name);
   storageOK=false;
 }
-try{raw=localStorage.getItem(S.key)}catch(e){offline(e)}
+try{
+  slot=Progression.active(localStorage);
+  raw=localStorage.getItem(Progression.key(S.key,slot));
+}catch(e){offline(e)}
+// 当前页面始终写回启动时的档位，其他标签换人不影响本页。
+const saveKey=Progression.key(S.key,slot);
 const saved=Port.restore(S.restore(raw,ls.length));
 let dailyDay=null,checkpoint=null;
 muted=saved.silent;
 function save(){
-  if(storageOK)try{localStorage.setItem(S.key,JSON.stringify(saved))}catch(e){offline(e)}
+  if(storageOK)try{localStorage.setItem(saveKey,JSON.stringify(saved))}catch(e){offline(e)}
 }
 function summary(b){
   return T.loads(level,b,side).map((n,i)=>animals[i]+n+'/'+level.targets[i]).join(' · ');
@@ -157,7 +162,7 @@ function perform(action,offset=0){
 }
 function openPanel(header,title,text,actions,won=false){
   hideTileTip();
-  dialog.replaceChildren();dialog.classList.remove('prize','cup-list','cup-result');dialog.classList.toggle('won',won);
+  dialog.replaceChildren();dialog.classList.remove('prize','cup-list','cup-result','rank-panel');dialog.classList.toggle('won',won);
   const add=(tag,str)=>{const el=document.createElement(tag);el.textContent=str;dialog.appendChild(el);return el};
   add('b',header);add('h2',title);if(text)add('p',text);
   for(const [name,fn] of actions){
@@ -255,6 +260,51 @@ function depart(day){
 }
 function resume(){
   port.hide();sync();say(historySteps.length?message:level.tip);
+}
+function ranking(){
+  const players=Progression.players,rows=[{slot,best:saved.best}];
+  if(storageOK)try{
+    players.forEach((_,i)=>{
+      if(i===slot)return;
+      const data=localStorage.getItem(Progression.key(S.key,i));
+      if(data)rows.push({slot:i,best:S.restore(data,ls.length).best});
+    });
+  }catch(e){offline(e)}
+  const list=Progression.rank(rows);
+  const empty=players.findIndex((_,i)=>!list.some(r=>r.slot===i));
+  openPanel('同机挑战  ·  '+ls.length+' 关 / '+ls.length*3+' 星','星星榜',
+    storageOK?'每关只计最高星，同星并列。点其他队员可换人。':'存档不可用，仅显示当前成绩，暂时无法换人。',
+    [['返回救援港',()=>{}]]);
+  dialog.classList.add('rank-panel');
+  const box=document.createElement('div');box.className='standings';
+  dialog.querySelector('p').before(box);
+  for(const r of list){
+    const own=r.slot===slot,el=document.createElement('button');
+    el.disabled=own||!storageOK;el.className=own?'mine':'';
+    for(const [tag,text] of [['b',r.place??'–'],['strong',players[r.slot]+(own?' · 我':'')],['span','通关 '+r.cleared],['em','★ '+r.stars]]){
+      const part=document.createElement(tag);part.textContent=text;el.appendChild(part);
+    }
+    el.onclick=()=>switchPlayer(r.slot);
+    box.appendChild(el);
+  }
+  if(empty>=0&&storageOK){
+    const add=document.createElement('button');
+    add.className='add-player';add.textContent='＋ 新队员 · '+players[empty]+'（'+rows.length+'/'+players.length+'）';
+    add.onclick=()=>switchPlayer(empty);
+    box.appendChild(add);
+  }
+}
+function switchPlayer(id){
+  dialog.close();
+  openPanel('同机挑战','换成'+Progression.players[id]+'出航？',
+    '已结算的星星、港口和金牌会保留。切换将结束当前未完成的一局。',[
+      ['确认换人',()=>{
+        try{
+          Progression.select(localStorage,id);
+          location.reload();
+        }catch(e){offline(e);ranking()}
+      }],['取消',ranking]
+    ]);
 }
 function roster(){
   openPanel('伙伴 '+Port.residents(saved)+' / '+Port.capacity(saved),'救援名册','前三章救海豹，双舟港加救企鹅，珊瑚海救海龟。点关号重新出航。',[['返回港口',()=>{}]]);
@@ -379,7 +429,7 @@ const menu=button(160,7,143,48,'选择关卡',()=>{
   openPanel('每日挑战 · '+level.name,'连续救援奖励','悬停或轻点特殊块可查看效果，不影响星级。每天首次挑战成功得 1 份建材。每连续七天，第 3 天额外得 1 份，第 7 天额外得 3 份。重玩只更新今日最高星。',[['继续挑战',()=>{}],['返回救援港',()=>visitPort()]]);
 });
 const home=button(4,6,151,49,'我的救援港',()=>visitPort());
-const port=createPortView(view,saved,{resume,challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK});
+const port=createPortView(view,saved,{resume,challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK,ranking,player:Progression.players[slot]});
 const audioButton=button(309,8,46,47,'关闭声音',()=>{muted=!muted;saved.silent=muted;save();tone(490,670);sync()});
 const restart=button(359,8,47,47,'重玩本关',replay);
 const undo=button(14,681,114,54,'撤回',rewind);
@@ -736,7 +786,7 @@ function tick(now){
   scene(now*.001,dt);
   box(2,3,154,54,15,navy);box(10,10,142,41,18,'#126482','#4dacc1',1.2);
   path('M22 31L35 19L48 31H44V42H26V31Z',gold);
-  box(32,33,6,9,1,navy);label('救援港',91,31,18);
+  box(32,33,6,9,1,navy);label(slot?Progression.players[slot]+' · 港口':'救援港',91,31,slot?15:18);
   if(Port.balance(saved)>=(Port.projects[saved.port.built]?.[1]??Infinity))oval(134,21,5,5,'#ff7553',white,1);
   if(dailyDay!==null){
     box(161,8,146,45,15,navy);
@@ -747,10 +797,10 @@ function tick(now){
 }
 function followLink(){
   const cup=/^#cup([1-6]?)$/.exec(location.hash);
-  const harbor=location.hash==='#port';
+  const rank=location.hash==='#rank',harbor=rank||location.hash==='#port';
   const n=harbor||cup?saved.current:Number(location.hash.slice(1))-1;
   if(!Number.isInteger(n)||!ls[n])return false;
-  dialog.close();load(n);if(harbor)visitPort();
+  dialog.close();load(n);if(harbor)visitPort();if(rank)ranking();
   if(cup){if(cup[1])startCup(Number(cup[1])-1);else cupList()}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
   return true;

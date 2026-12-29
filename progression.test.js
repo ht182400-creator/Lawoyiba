@@ -1,0 +1,63 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const P=require('./progression'),C=require('./channels'),L=require('./tide-levels'),S=require('./tide-state');
+test('RANK-01 同分并列、未开局不排名、杯赛不计星、非法星级不计入',()=>{
+  const rows=P.rank([[2,1,0],[3],[1,1],[4,-1,'3']].map((best,slot)=>({best,slot,cup:[{gold:true}]})));
+  assert.deepEqual(rows.map(r=>[r.stars,r.place,r.cleared]),[[3,1,2],[3,1,1],[2,3,2],[0,null,0]]);
+});
+test('RANK-02 沿用原档，越界回退与档位隔离',()=>{
+  const data=new Map(),db={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  assert.equal(P.key(S.key,P.active(db)),S.key);
+  P.select(db,2);assert.equal(P.active(db),2);
+  assert.equal(new Set(P.players.map((_,i)=>P.key(S.key,i))).size,4);
+  assert.throws(()=>P.select(db,4));assert.equal(P.active(db),2);
+  assert.equal(P.active({getItem:()=>'-1'}),0);
+});
+test('SCALE-01 分批目录验证 100 / 200 / 500 / 1000 / 2000，每页至多八个航标',()=>{
+  for(const count of [100,200,500,1000,2000]){
+    const entries=Array.from({length:count},(_,i)=>({id:'sample-'+i,chapter:'chapter-'+Math.floor(i/20),tier:P.tiers[i%4],baskets:i%3+1}));
+    const c=P.catalog(entries);
+    assert.equal(c.pages.length,count/20*3);
+    assert.ok(c.pages.every(p=>p.ids.length<=8&&p.ids.every(id=>c.find(id).entry.chapter===p.chapter)));
+    assert.deepEqual(c.pages.flatMap(p=>p.ids),entries.map(e=>e.id));
+    assert.equal(c.find(entries.at(-1).id).page,c.pages.length-1);
+    assert.equal(P.rank([{slot:0,best:Array(count).fill(3)}])[0].stars,3*count);
+  }
+});
+test('SCALE-02 实际目录四章，旧槽位与目录一致，拒绝重号与无效槽位',()=>{
+  const c=P.catalog(L);
+  assert.deepEqual(c.chapters.map(x=>x[1]),[0,8,16,20]);
+  assert.equal(c.pages.length,4);
+  L.forEach((l,i)=>{
+    assert.equal(l.id,'bay-'+String(i+1).padStart(4,'0'));
+    assert.equal(l.baskets,l.targets?.length??1);
+    assert.ok(l.baskets<=2);
+  });
+  assert.throws(()=>P.catalog([L[0],L[0]]));
+  assert.throws(()=>P.catalog([{...L[0],baskets:0}]));
+});
+test('CHANNEL-01 无服务与未同意不上传，接口只传成绩，好友数据留在平台',async()=>{
+  let calls=0;
+  const c=C.create({social:{
+    showBoard:()=>({status:'shown',friends:['x']}),
+    publishScore(data){calls++;assert.deepEqual(data,{board:'free-main-v1',stars:3,cleared:1,levelCount:24});return {status:'published'}}
+  }});
+  assert.equal((await C.create().showBoard('friends',true)).status,'unavailable');
+  assert.equal((await c.showBoard('group')).status,'denied');
+  assert.equal((await c.publishScore({})).status,'denied');assert.equal(calls,0);
+  assert.equal((await c.publishScore({stars:4,cleared:1,levelCount:24},true)).status,'invalid');
+  assert.deepEqual(await c.showBoard('friends',true),{status:'shown'});
+  await c.publishScore({stars:3,cleared:1,levelCount:24,secretField:'omit'},true);assert.equal(calls,1);
+});
+test('CHANNEL-02 收费包默认关闭，取消不下单，支付结果不能自行开通',async()=>{
+  const pack={kind:'expansion',productId:'reef-extra'};
+  assert.equal((await C.create().access({kind:'free'})).status,'granted');
+  assert.equal((await C.create().access(pack)).status,'unavailable');
+  let n=0,status='locked';
+  const c=C.create({commerce:{entitlement:()=>({status}),begin(){n++;return {status:'granted'}}}});
+  assert.equal((await c.checkout(pack)).status,'cancelled');assert.equal(n,0);
+  assert.equal((await c.checkout(pack,true)).status,'unavailable');
+  status='pending';assert.equal((await c.checkout(pack,true)).status,'pending');assert.equal(n,1);
+  status='granted';assert.equal((await c.access(pack)).status,'granted');
+  status='revoked';assert.equal((await c.access(pack)).status,'revoked');
+});

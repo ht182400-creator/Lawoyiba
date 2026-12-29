@@ -25,9 +25,10 @@
 关卡定义在 `tide-levels.js` 的 `TideLevels` 数组中，字段顺序为：
 
 ```text
-[name, board, balls, goal, par, tip, clue, pearls?, targets?, start?, challenge?]
+[id, chapter, tier, name, board, balls, goal, par, tip, clue, pearls?, targets?, start?, challenge?]
 ```
 
+- `id` 固定且不可重复，章节连续排列，`tier` 从入门、普通、进阶、挑战中选取。篮数从 targets 推导。当前只支持单篮或双篮。扩章前看[关卡生产方案](docs/关卡生产方案.md)。
 - `board`：5 × 6 共 30 个字符；`.` 空位，`A–D` 四色，`a–d` 对应薄冰块，`1–4` 对应四色浮标，`E–H` 对应四色海星。
 - `balls`：5 位数字字符串，每列金球数；`pearls`：可选，从 0 起的列号数组，每列第一颗改为 2 点（比金球多 1 点）。
 - `goal`：入篮达标点数；`par`：最短解步数；`moves` 由 `par + 1` 自动生成；`hammer` 从索引 4（第 5 关）起自动开启。挑战类型 `noHammer` 禁用锤子，`clearStars` 要求所有海星被引爆。
@@ -48,12 +49,12 @@
 
 ## 5　提交前检查清单
 
-1. 执行 `.\run-tests.ps1`，确认语法、73 项单元与集成测试与离线包校验全绿并留存分层日志。
-2. 如修改源码，重新生成 `冰湾三消-v0.7-离线试玩.zip` 并确认与工作区文件一致（见 `docs/RELEASE.md`）。
+1. 执行 `.\run-tests.ps1`，确认语法、79 项单元与集成测试与离线包校验全绿并留存分层日志。
+2. 如修改源码，重新生成 `冰湾三消-v0.8-离线试玩.zip` 并确认与工作区文件一致（见 `docs/RELEASE.md`）。
 3. 更新受影响文档：`README.md`、`CHANGELOG.md`、对应策划文档、`docs/REQUIREMENTS_TRACEABILITY.md`、`docs/TEST_REPORT.md` 与 `.codebuddy/memory/YYYY-MM-DD.md`。
 4. 脱敏自检：提交信息、文档与日志中禁止出现本机绝对路径、本机用户名与主机名、SSH 公钥/私钥内容与密钥指纹；远程与认证一律用占位符描述。
 5. 提交信息用中文简述改动范围与验证结果，不夹带调试输出。
 
 ## 6　发布构建
 
-编辑 demo-app.js、tide-app.js、bay-view.js、tide-state.js 等源文件，勿直接改生成的 demo.js 与 tide.js。更新规则或关卡后先运行 node build-hints.cjs，再执行 node bundle.cjs。完整流程见 [发布清单](docs/RELEASE.md)。
+编辑 demo-app.js、tide-app.js、bay-view.js、tide-state.js 等源文件，勿直接改生成的 demo.js 与 tide.js。更新规则或关卡后先运行 node build-hints.cjs，主线修改后用 UTF-8 保存 node audit-levels.cjs 的输出到 docs/主线难度审计.md，再执行 node bundle.cjs。完整流程见 [发布清单](docs/RELEASE.md)。

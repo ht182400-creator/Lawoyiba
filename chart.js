@@ -1,6 +1,6 @@
 'use strict';
 const Chart=(()=>{
-  const chapters=[['冰湾救援',0],['极光航线',8],['双舟港',16],['珊瑚海',20]];
+  const {chapters}=Progression.catalog(TideLevels);
   const chapterOf=n=>chapters.findLastIndex(([,start])=>n>=start);
   // 航标和路径共用坐标，触控与键盘都使用原生按钮。
   function draw(nav,points,chapter){
@@ -94,7 +94,7 @@ const Chart=(()=>{
       if(i===number)el.setAttribute('aria-current','step');
       if(l.challenge)el.className='trial';
       const sub=document.createElement('span');
-      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':'')+l.par+'步';
+      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.tier+' ')+l.par+'步';
       el.appendChild(sub);nav.appendChild(el);el.onclick=()=>{dialog.close();load(i)};
     });
     tabs.after(nav);

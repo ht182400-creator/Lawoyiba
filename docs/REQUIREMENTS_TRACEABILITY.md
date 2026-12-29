@@ -1,6 +1,6 @@
 # 需求追踪矩阵（策划 → 实现 → 测试）
 
-> 版本：v0.7　｜　更新日期：2026-12-30　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
+> 版本：v0.8　｜　更新日期：2026-12-30　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
 > 作用：让每条已实现策划条款都能定位到代码与用例；新增需求时先在此登记再开发。
 
 ## 1　原版拆扣（v0.1，`策划书.md` 第 03–04 节）
@@ -83,6 +83,17 @@ REQ-R07 由 tide.html 和 tide.css 实现。航海图按竖屏游戏区缩放，
 | REQ-C02 三类合击、范围预览与连消计数 | tide-rules.js / storm-view.js / tide-app.js | CUP-01–07、CUP-09 |
 | REQ-C03 练习与金牌分开保存、港口奖励 | tide-state.js / port-state.js / port-view.js | CUP-08、CUP-09 |
 | REQ-C04 主线暂存、退赛恢复与地图入口 | chart.js / tide-app.js | CUP-09、MAP-01 |
+
+## v0.8 星星榜与扩展边界
+
+R08-1 位于 progression.js、tide-app.js 和 port-view.js，R08-3 位于 progression.js、tide-levels.js 和 chart.js。R08-2、R08-4 对应 channels.js 的本地接口测试。真实渠道、收费与 25 关以后内容按[扩展规划](../扩展规划.md)另行验收。
+
+| 编号 | 需求与验收 | 用例 |
+|---|---|---|
+| R08-1 | 同机按每关最高星求和，同星并列，通关数按不同关计，档案隔离且保留旧档 | RANK-01、RANK-02、RANK-03 |
+| R08-2 | 好友榜只交给授权的渠道展示，无渠道或拒绝时无数据流出 | CHANNEL-01 |
+| R08-3 | 关卡标识、扩容分页、难度分层和接球槽位校验；容量样本与正式内容分别统计 | SCALE-01、SCALE-02 |
+| R08-4 | 付费内容需独立权益，离线默认不购买、不解锁收费包 | CHANNEL-02 |
 
 ## 4　未实现 / 规划中需求（不纳入当前验收）
 

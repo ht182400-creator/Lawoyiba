@@ -234,10 +234,40 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await page.setViewportSize({width:390,height:844});
       await page.evaluate(()=>localStorage.clear());await page.reload();
     }
+    async function rankCheck(){
+      await go(1);await page.evaluate(()=>localStorage.clear());await page.reload();
+      const finish=async()=>{await play([17,18]);await play([25,26]);await btn('回港建设');await btn('星星榜')};
+      const mine=()=>page.locator('.standings .mine').innerText();
+      const change=async name=>{
+        await btn(name);
+        await Promise.all([page.waitForEvent('load'),btn('确认换人')]);
+        await page.waitForSelector('.cell');
+      };
+      await finish();assert.match(await mine(),/★ 3/);
+      await btn(/新队员/);await btn('取消');assert.match(await mine(),/蓝鲸/);
+      await change(/新队员/);assert.match(await status(),/初见冰湾/);
+      await btn('提示');await finish();assert.match(await mine(),/★ 1/);
+      assert.deepEqual(await page.locator('.standings b').allInnerTexts(),['1','2']);
+      await page.setViewportSize({width:320,height:568});await snap('rank-two');
+      await go(1);await finish();
+      assert.deepEqual(await page.locator('.standings b').allInnerTexts(),['1','1']);
+      await change(/蓝鲸/);assert.match(await status(),/回声礁/);
+      await btn('我的救援港');await btn('星星榜');assert.match(await mine(),/蓝鲸/);
+      await change(/新队员/);await btn('我的救援港');await btn('星星榜');
+      await change(/新队员/);await btn('我的救援港');await btn('星星榜');
+      assert.equal(await page.locator('.standings button').count(),4);
+      assert.equal(await page.locator('.add-player').count(),0);
+      assert.equal(await page.locator('dialog').evaluate(d=>d.scrollHeight-d.clientHeight),0);
+      await snap('rank-four');
+      await page.evaluate(()=>localStorage.clear());await page.setViewportSize({width:390,height:844});await page.reload();
+      assert.deepEqual(errors,[]);log('PASS four local slots, cancel, switch, replay, tied stars and old save');
+    }
+    if(process.argv.includes('--rank-only')){await rankCheck();return}
     if(process.argv.includes('--storm-only')){await stormCheck();return}
     if(process.argv.includes('--chart-only')){await chartCheck();return}
     if(process.argv.includes('--tips-only')){await tileCheck();return}
     if(process.argv.includes('--reef-only')){await reefCheck();return}
+    await rankCheck();
     await portCheck();
     if(process.argv.includes('--port-only'))return;
     await reefCheck();

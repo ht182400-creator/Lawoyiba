@@ -97,3 +97,15 @@ dialog.cup-list{width:92cqw;padding:4cqw;color:#effaff;border:1cqw solid #87eaff
   .cup-grid button{padding:2cqw .2cqw;line-height:1.25}
   .cup-grid i{display:none}
 }
+
+/* 同机星星榜最多四行。 */
+dialog.rank-panel{width:92cqw;border:.9cqw solid #97edf4;border-radius:6cqw;color:#133f5b;background:linear-gradient(#f2feff,#c7f0fa);padding:4cqw}
+.rank-panel h2{margin:1cqw 0 3cqw;color:#104877}
+.rank-panel p{font-size:3.5cqw}
+.standings button{display:grid;grid-template-columns:9cqw 1fr 19cqw 15cqw;gap:1cqw;align-items:center;padding:2.4cqw;background:white;box-shadow:0 .8cqw #94ccdf;text-align:left}
+.standings button.mine{background:linear-gradient(110deg,#fff7d0,#ffde73);box-shadow:0 .8cqw #e9ad45}
+.standings b{display:grid;place-items:center;background:#115576;color:#fff;border-radius:100%;aspect-ratio:1;font-size:4.5cqw;letter-spacing:0}
+.standings strong{font-size:4.2cqw}
+.standings span{font-size:3.7cqw;color:#235a6b}
+.standings em{color:#934206;font-size:4.5cqw;font-style:normal;text-align:right}
+.standings button.add-player{display:block;text-align:center;font-size:4cqw;border:.45cqw dashed #19768f;color:#125a7c;background:#e6fcff;box-shadow:none}

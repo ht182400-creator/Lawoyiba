@@ -1,6 +1,6 @@
 'use strict';
 /** 港口与棋盘共用同一张画布。入口负责保存和恢复棋盘状态。 */
-function createPortView(view,s,{resume,challenge,cup,persist,select,storage}){
+function createPortView(view,s,{resume,challenge,cup,persist,select,storage,ranking,player}){
   const {g,box,oval,path,line,gradient,label,local,shine,ball,button,tone,white,navy,gold,$}=view;
   const {projects,ornaments}=Port,ink='#113853',mint='#89f9db';
   const reef=createReef(view),storm=createStormView(view);
@@ -31,6 +31,7 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage}){
     tell(i===4?'庆典烟花已点燃！':'建好了'+projects[i][0]+'！点场景里的伙伴打个招呼');
   });
   const daily=hot(15,580,390,86,'每日挑战',()=>challenge(Port.day()));
+  hot(270,6,142,50,'星星榜',ranking);
   hot(12,65,194,43,'查看居民',select);
   hot(213,65,194,43,'三星装饰',()=>{
     const stars=Port.stars(s);
@@ -247,9 +248,10 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage}){
       }
     }
     box(0,0,420,62,0,navy);
-    label('我的救援港',18,32,23,white,900,'left');
-    box(177,14,104,35,17,'#185572');label('建材 '+Port.balance(s),229,32,17,gold);
-    box(290,14,115,35,17,'#185572');label('★ '+s.best.reduce((a,b)=>a+b,0)+' / '+s.best.length*3,348,32,16,gold);
+    label(player+'的救援港',14,32,20,white,900,'left');
+    box(147,13,109,37,17,'#185572');label('建材 '+Port.balance(s),201,32,16,gold);
+    box(268,10,140,42,19,'#205b7e','#ffdf80',1.8);
+    label('★ '+s.best.reduce((a,b)=>a+b,0)+'  星星榜 ›',338,32,17,gold);
     for(let j=0;j<2;j++)box(13+200*j,68,194,34,17,'#0c3856e6');
     label('伙伴 '+Port.residents(s)+' / '+Port.capacity(s)+'  ›',110,85,16);
     label('三星装饰 '+ornaments.filter(([,m])=>n>=m).length+' / 4  ›',310,85,16);
