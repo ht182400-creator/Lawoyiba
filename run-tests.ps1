@@ -44,7 +44,7 @@ function Invoke-Check {
   $output = & $Exe @Arguments 2>&1
   $code = $LASTEXITCODE
   foreach ($item in $output) {
-    $text = [string]$item
+    $text = ([string]$item).Replace($root, '.')
     if ($text -cmatch '^\s*✔|^\s*ok\b') {
       Write-TestLog 'PASS' ("{0} :: {1}" -f $Name, $text)
     }
@@ -82,7 +82,7 @@ Invoke-Check -Name '前端包' -Exe 'node' -Arguments @('bundle.cjs','--check')
 if ($Browser) { Invoke-Check -Name '浏览器' -Exe 'node' -Arguments @('browser-check.cjs') }
 
 # 阶段三：离线试玩包与工作区同名文件逐字节比对
-$zipName = '冰湾三消-v0.5-离线试玩.zip'
+$zipName = '冰湾三消-v0.6.1-离线试玩.zip'
 $zipPath = Join-Path $root $zipName
 try {
   Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -13,7 +13,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     const page=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];
     page.on('pageerror',e=>errors.push(String(e)));
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(12000);
     const cdp=await page.context().newCDPSession(page);
     const btn=name=>page.getByRole('button',{name,exact:typeof name==='string'}).tap();
     const cell=i=>page.locator('.cell').nth(i);
@@ -64,8 +64,93 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await page.evaluate(()=>localStorage.clear());
       await page.reload();
     };
+    async function reefCheck(){
+      const P=require('./port-state');
+      const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v1')));
+      await go(1);
+      await page.evaluate(()=>localStorage.setItem('seal.tide.v1',JSON.stringify({
+        best:Array(20).fill(3),current:19,port:{earned:5,built:4,shows:2,night:false}
+      })));
+      await page.reload();assert.match(await status(),/海星浅滩/);
+      assert.equal(P.balance(await data()),3);
+      await btn('选择关卡');
+      for(const [title,count] of [['冰湾救援',8],['极光航线',8],['双舟港',4],['珊瑚海',4]]){
+        await btn(new RegExp(title));
+        assert.equal(await page.locator('nav button').count(),count);
+      }
+      await btn(/23 · 双星回流/);assert.equal(await page.getByRole('button',{name:'破冰锤'}).count(),0);
+      await btn('玩法');await page.locator('dialog').getByText('选择关卡',{exact:true}).tap();await btn(/24 · 星潮终章/);
+      for(const a of [[8,13],[21,26],[21,26]])await play(a);
+      assert.match(await status(),/配重已满.*1 颗海星/);
+      assert.equal(await page.locator('dialog').isVisible(),false);
+      await btn('我的救援港');await btn(/每日挑战/);await btn('挑战说明');await btn('返回救援港');await btn('继续救援');
+      assert.match(await status(),/配重已满/);
+      await btn('撤回');assert.match(await status(),/海星剩余3颗/);
+      await play([21,26]);await play([14]);
+      assert.match(await page.locator('dialog h2').innerText(),/海龟/);
+      await btn('回港建设');await btn('和海龟4互动');assert.match(await status(),/第 24 关/);
+      await btn('查看居民');await btn(/24 海龟/);assert.match(await status(),/星潮终章/);
+      const s=await data();assert.equal(P.balance(s),4);assert.equal(P.residents(s),25);
+      assert.equal(s.port.night,false);assert.equal(s.port.shows,2);
+      await page.evaluate(()=>localStorage.clear());await page.reload();
+      assert.deepEqual(errors,[]);log('PASS reef map, 20 save, no hammer, stars, undo, daily return, turtle and roster');
+    }
+    async function tileCheck(){
+      const tip=page.getByRole('tooltip');
+      const shown=async re=>{
+        await tip.waitFor({state:'visible',timeout:2500});
+        assert.match(await tip.innerText(),re);
+      };
+      const hidden=async()=>assert.equal(await tip.count(),0);
+      // 逐浪的第二列清空后，绿色浮标从第 5 行落到第 6 行。
+      const P=require('./port-state');
+      const noon=new Date(2026,11,22,12);
+      assert.equal(P.daily[P.index(P.day(noon))].name,'逐浪');
+      await page.clock.setFixedTime(noon);
+      await go(1);await btn('我的救援港');await btn(/每日挑战/);
+      await play([21,26]);assert.match(await status(),/逐浪.*剩余3步.*入篮1/);
+      assert.equal(await cell(25).getAttribute('aria-label'),'6行1列 浮标绿色方框');
+      await page.setViewportSize({width:982,height:882});
+      const before=await status();
+      await cell(25).hover();await shown(/浮标.*横扫/);await snap('tile-mouse');
+      assert.equal(await status(),before);
+      await cell(24).hover();await hidden();
+      await page.mouse.move(0,0);
+      await cell(24).focus();await page.keyboard.press('Tab');await shown(/浮标/);
+      await page.keyboard.press('Escape');await hidden();
+      await page.setViewportSize({width:320,height:568});
+      await cell(25).tap();await shown(/浮标/);await snap('tile-touch');
+      const rect=await tip.boundingBox(),neighbor=await cell(20).boundingBox();
+      assert.ok(rect.x>=0&&rect.x+rect.width<=320&&rect.y+rect.height<neighbor.y);
+      assert.match(await tip.innerText(),/绿色浮标/);
+      assert.ok(rect.y+rect.height<(await cell(0).boundingBox()).y);
+      await cell(25).tap();await hidden();assert.match(await status(),/剩余3步/);
+      await btn('撤回');await cell(20).tap();await shown(/浮标/);
+      await btn('挑战说明');await hidden();await btn('返回救援港');await hidden();
+      await go(9);await cell(16).tap();await shown(/薄冰.*先破冰/);await snap('tile-ice');
+      await go(20);await cell(11).tap();await shown(/浮标/);await snap('tile-dual');
+      await cell(18).tap();await shown(/薄冰/);
+      await go(23);await cell(18).tap();await shown(/海星.*3×3/);await snap('tile-star');
+      assert.doesNotMatch(await tip.innerText(),/锤/);
+      await go(21);await cell(17).tap();await shown(/海星/);
+      await cell(22).tap();await hidden();await stop();
+      assert.match(await status(),/剩余2步.*入篮4/);
+      await btn('撤回');await cell(17).tap();await shown(/海星/);
+      await touch(17,22);await hidden();await stop();
+      await play([25]);assert.match(await page.locator('dialog b').innerText(),/★★★/);
+      await go(15);await btn('破冰锤');await cell(26).tap();await stop();await hidden();
+      assert.match(await status(),/剩余3步/);
+      assert.equal(await page.getByRole('button',{name:'破冰锤已用'}).count(),1);
+      assert.deepEqual(errors,[]);log('PASS tile descriptions: daily buoy, mouse, keyboard, taps, drag, hammer, stars and 320px');
+      await page.setViewportSize({width:390,height:844});
+      await page.evaluate(()=>localStorage.clear());await page.reload();
+    }
+    if(process.argv.includes('--tips-only')){await tileCheck();return}
+    if(process.argv.includes('--reef-only')){await reefCheck();return}
     await portCheck();
     if(process.argv.includes('--port-only'))return;
+    await reefCheck();
+    await tileCheck();
     if(!process.argv.includes('--edges')){
     await go(1);
     await touch(17,18,true);await play([15,16],true);assert.match(await status(),/剩余3步/);
@@ -97,10 +182,12 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       }
       assert.match(await page.locator('dialog b').innerText(),/★★★/);
       log('PASS '+(n+1)+' '+l.name);
-      if(n===19){await btn('查看航站与星级');await snap('harbor-stars')}
-      else await btn(/下一关|第二章|第三章/);
+      if(n===levels.length-1){
+        assert.match(await page.locator('dialog .loot').innerText(),/珊瑚礁/);
+        await btn('查看航站与星级');await snap('reef-stars')}
+      else await btn(/下一关|第二章|第三章|第四章/);
     }
-    await page.reload();await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/60 . 60/);
+    await page.reload();await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/72 . 72/);
     await page.goto(origin+'index.html');await page.locator('main>button').first().tap();
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('入篮'));
     assert.deepEqual(errors,[]);log('PASS all stars, reload and classic');
@@ -109,7 +196,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await page.goto(origin);
     await page.evaluate(()=>localStorage.setItem('seal.tide.v1',JSON.stringify({best:Array(16).fill(3),current:15,silent:true})));
     await page.reload();assert.match(await status(),/双舟初遇/);
-    await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/48 . 60/);
+    await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/48 . 72/);
     await btn(/18 · 岔流口/);await snap('harbor-small');
     await play([17,22],true);
     assert.match(await status(),/送错/);

@@ -1,7 +1,7 @@
 'use strict';
 const TideState=(()=>{
   const key='seal.tide.v1';
-  /** 迁移 8/16 关存档，忽略无效星级和关号。 */
+  /** 迁移 8/16/20 关存档，忽略无效星级和关号。 */
   function restore(raw,size){
     const saved={best:Array(size).fill(0),current:0,silent:false};
     let data;
@@ -10,7 +10,7 @@ const TideState=(()=>{
     saved.best=saved.best.map((_,i)=>[1,2,3].includes(data.best[i])?data.best[i]:0);
     if(Number.isInteger(data.current)&&data.current>=0&&data.current<size)saved.current=data.current;
     const end=data.best.length;
-    if([8,16].includes(end)&&end<size&&saved.best[end-1])saved.current=end;
+    if([8,16,20].includes(end)&&end<size&&saved.best[end-1])saved.current=end;
     saved.silent=data.silent===true;
     if(data.port&&typeof data.port==="object")saved.port=data.port;
     return saved;

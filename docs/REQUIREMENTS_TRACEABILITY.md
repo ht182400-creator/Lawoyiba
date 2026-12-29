@@ -1,6 +1,6 @@
 # 需求追踪矩阵（策划 → 实现 → 测试）
 
-> 版本：v0.5　｜　更新日期：2026-12-29　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
+> 版本：v0.6.1　｜　更新日期：2026-12-29　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
 > 作用：让每条已实现策划条款都能定位到代码与用例；新增需求时先在此登记再开发。
 
 ## 1　原版拆扣（v0.1，`策划书.md` 第 03–04 节）
@@ -59,6 +59,17 @@
 | REQ-B03 连续日奖励与去重 | port-state.js | BAY-03、BAY-05 |
 | REQ-B04 独立每日题及提示预计算 | build-hints.cjs / tide-app.js | DAILY-01–07、PORT-03 |
 | REQ-B05 临时离开主线、回港、恢复与互动 | tide-app.js / port-view.js | BAY-05 |
+
+## 珊瑚海验收
+
+| 需求 | 实现 | 测试 |
+|---|---|---|
+| REQ-R01 四张新棋盘与三星最短解 | tide-levels.js / build-hints.cjs | TIDE-L21–24、PORT-03 |
+| REQ-R02 海星色彩、范围与双向连锁 | tide-rules.js / tide-app.js | REEF-01、REEF-02 |
+| REQ-R03 无锤与双重终局条件 | tide-levels.js / tide-rules.js | REEF-03、REEF-04、REEF-06 |
+| REQ-R04 20 关旧档、海龟与珊瑚解锁 | tide-state.js / port-state.js / reef-view.js / port-view.js | REEF-05、REEF-06 |
+| REQ-R05 四章选关、进度显示与名册直达 | chart.js / tide.css / tide-app.js | REEF-06、GAP-06 |
+| REQ-R06 特殊块说明，主线及每日题的键盘、鼠标和触屏操作 | tide-app.js / tide.css / tide.html | TIP-01 |
 
 ## 4　未实现 / 规划中需求（不纳入当前验收）
 

@@ -25,6 +25,8 @@ const Port=(()=>{
   const stars=s=>s.best.filter(v=>v===3).length;
   const cleared=s=>s.best.filter(Boolean).length;
   const residents=s=>cleared(s)+s.best.slice(16,20).filter(Boolean).length;
+  const capacity=s=>s.best.length+4;
+  const reefOpen=s=>s.best.length>=24&&s.best.slice(20,24).every(Boolean);
   const cost=n=>projects.slice(0,n).reduce((sum,p)=>sum+p[1],0);
   const balance=s=>cleared(s)+s.port.earned-cost(s.port.built)-s.port.shows;
   const streak=(s,now)=>s.port.last>=now-1?s.port.streak:0;
@@ -58,7 +60,7 @@ const Port=(()=>{
     else p.shows++;
     return true;
   }
-  return {projects,ornaments,daily,day,index,stars,cleared,residents,balance,streak,reward,restore,complete,build};
+  return {projects,ornaments,daily,day,index,stars,cleared,residents,capacity,reefOpen,balance,streak,reward,restore,complete,build};
 })();
 if(typeof module!=='undefined')module.exports=Port;
 

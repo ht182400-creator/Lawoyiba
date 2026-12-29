@@ -5,7 +5,7 @@
 ## 1　环境与运行
 
 - 运行时：Node.js v18+（验证版本 v24.13.0），浏览器需支持 `roundRect` / `showModal` / 容器查询单位 `cqw`。
-- 无第三方依赖、无构建步骤；修改后直接刷新页面或重启本地服务。
+- 试玩无需第三方包。改动源码后执行第 6 节的构建步骤。浏览器测试依赖 Playwright 和 Chromium。
 - 本地服务仅绑定 `127.0.0.1`：三消端口 `4189`（`tide-server.mjs`），原版端口 `4188`（`server.mjs`）。
 
 ## 2　代码风格
@@ -25,12 +25,12 @@
 关卡定义在 `tide-levels.js` 的 `TideLevels` 数组中，字段顺序为：
 
 ```text
-[name, board, balls, goal, par, tip, clue, pearls?, targets?, start?]
+[name, board, balls, goal, par, tip, clue, pearls?, targets?, start?, challenge?]
 ```
 
-- `board`：5 × 6 共 30 个字符；`.` 空位，`A–D` 四色，`a–d` 对应薄冰块，`1–4` 对应四色浮标。
+- `board`：5 × 6 共 30 个字符；`.` 空位，`A–D` 四色，`a–d` 对应薄冰块，`1–4` 对应四色浮标，`E–H` 对应四色海星。
 - `balls`：5 位数字字符串，每列金球数；`pearls`：可选，从 0 起的列号数组，每列第一颗改为 2 点（比金球多 1 点）。
-- `goal`：入篮达标点数；`par`：最短解步数；`moves` 由 `par + 1` 自动生成；`hammer` 从索引 4（第 5 关）起自动开启。
+- `goal`：入篮达标点数；`par`：最短解步数；`moves` 由 `par + 1` 自动生成；`hammer` 从索引 4（第 5 关）起自动开启。挑战类型 `noHammer` 禁用锤子，`clearStars` 要求所有海星被引爆。
 
 **必须逐项验收（缺一不可）**：
 
@@ -38,7 +38,7 @@
 2. `按 T.routes 返回的每个方向分别调用 T.solve，取最短解` 存在解，且解长度等于 `par`（既三星可达，也无法更少步）。
 3. 每一步核对守恒不变量：`hit.length - cracked.length + drops.length === before.replaceAll('.', '').length`，且列内无悬空块。
 4. 在 `tide.test.js` 的逐关循环中自动纳入，并补写该关机关的专项用例（如薄冰/珍珠/浮标组合）。
-5. 若改动第二章程节奏，同步更新 `极光航线.md` 的三星路线表与 `docs/TEST_CASES.json` / `docs/TEST_CASES.md`。
+5. 若改动章节节奏，同步更新相应章节 的三星路线表与 `docs/TEST_CASES.json` / `docs/TEST_CASES.md`。
 
 ## 4　改动规则与演出
 
@@ -48,8 +48,8 @@
 
 ## 5　提交前检查清单
 
-1. 执行 `.\run-tests.ps1`，确认语法、56 项单元与集成测试与离线包校验全绿并留存分层日志。
-2. 如修改源码，重新生成 `冰湾三消-v0.5-离线试玩.zip` 并确认与工作区文件一致（见 `docs/RELEASE.md`）。
+1. 执行 `.\run-tests.ps1`，确认语法、65 项单元与集成测试与离线包校验全绿并留存分层日志。
+2. 如修改源码，重新生成 `冰湾三消-v0.6.1-离线试玩.zip` 并确认与工作区文件一致（见 `docs/RELEASE.md`）。
 3. 更新受影响文档：`README.md`、`CHANGELOG.md`、对应策划文档、`docs/REQUIREMENTS_TRACEABILITY.md`、`docs/TEST_REPORT.md` 与 `.codebuddy/memory/YYYY-MM-DD.md`。
 4. 脱敏自检：提交信息、文档与日志中禁止出现本机绝对路径、本机用户名与主机名、SSH 公钥/私钥内容与密钥指纹；远程与认证一律用占位符描述。
 5. 提交信息用中文简述改动范围与验证结果，不夹带调试输出。

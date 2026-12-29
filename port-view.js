@@ -3,12 +3,13 @@
 function createPortView(view,s,{resume,challenge,persist,select,storage}){
   const {g,box,oval,path,line,gradient,label,local,shine,ball,button,tone,white,navy,gold,$}=view;
   const {projects,ornaments}=Port,ink='#113853',mint='#89f9db';
+  const reef=createReef(view);
   const controls=[],animals=[];
   let open=false,note='',until=0,effect=-10,active=-1,jump=-10,now=0,lastDate=-1;
   const p=s.port;
-  const name=i=>i<20?'海豹':'企鹅';
+  const name=i=>i<20?'海豹':i<24?'企鹅':'海龟';
   const earned=i=>!!s.best[i<20?i:i-4];
-  const pos=i=>i<20?[38+i%10*38,404+Math.floor(i/10)*46]:[70+(i-20)*93,321];
+  const pos=i=>i<20?[38+i%10*38,401+Math.floor(i/10)*46]:i<24?[70+(i-20)*93,305]:[65+(i-24)*96,359];
   function hot(x,y,w,h,title,fn){
     const el=button(x,y,w,h,title,fn);el.className='port-control';el.hidden=true;
     controls.push(el);return el;
@@ -36,12 +37,12 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
     const [title,count]=ornaments.find(o=>o[1]>stars);
     tell('再拿 '+(count-stars)+' 个三星关，解锁'+title);
   });
-  for(let i=0;i<24;i++){
+  for(let i=0;i<Port.capacity(s);i++){
     const [x,y]=pos(i);
-    const pet=hot(x-19,y-34,38,43,'和'+name(i)+(i<20?i+1:i-19)+'互动',()=>{
+    const pet=hot(x-19,y-34,38,43,'和'+name(i)+(i<20?i+1:i<24?i-19:i-23)+'互动',()=>{
       jump=performance.now()/1000;
       friend=i;tone(i<20?420:610,i<20?810:1170,.22);
-      tell('第 '+(i<20?i+1:i-3)+' 关获救的'+name(i)+(i<20?'在顶球！':'在拍翅膀！'));
+      tell('第 '+(i<20?i+1:i-3)+' 关获救的'+name(i)+(i<20?'在顶球！':i<24?'在拍翅膀！':'在吐泡泡！'));
     });
     animals.push(pet);
   }
@@ -150,7 +151,14 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
     const t=i===friend?Math.min(1,(now-jump)/1.7):1;
     const bounce=t<1?Math.abs(Math.sin(t*Math.PI*3)):0;
     local(x,y+Math.sin(now*2+i)*1.7-bounce*9,()=>{
-      if(puff){
+      if(i>=24){
+        oval(0,0,25,6,'#a4fffba6');
+        local(0,5,()=>reef.turtle(now,t<1),0,.43);
+        if(t<1)for(let j=0;j<4;j++){
+          const u=(t+j/4)%1;
+          oval(8+8*Math.sin(10*u),-18-37*u,2+u*4,2+u*4,'#befbff80',white,1.4);
+        }
+      }else if(puff){
         oval(0,-7,19,24,'#163251',ink,2);oval(0,-3,14,17,white);
         for(const k of [-1,1]){
           oval(6*k,-12,9,10,white);oval(7*k,-12,2.4,3,ink);
@@ -217,7 +225,13 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
     if(!p.built&&!s.best.slice(16).some(Boolean)){
       box(114,284,205,34,16,navy);label('第一站 · 修好木栈桥',216,301,15);
     }
-    for(let i=0;i<24;i++)if(earned(i)&&i!==friend)resident(i);
+    if(Port.reefOpen(s)){
+      for(const x of [15,118,207,306,404]){
+        reef.coral(x,366,.5,x%2?'#ff7460':'#ffacbe');
+        oval(x,368,19,5,'#238db2',ink,1.5);
+      }
+    }
+    for(let i=0;i<Port.capacity(s);i++)if(earned(i)&&i!==friend)resident(i);
     if(friend>=0&&earned(friend))resident(friend);
     if(!Port.residents(s)){
       box(51,369,318,51,23,'#084568ac');
@@ -234,9 +248,9 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
     box(0,0,420,62,0,navy);
     label('我的救援港',18,32,23,white,900,'left');
     box(177,14,104,35,17,'#185572');label('建材 '+Port.balance(s),229,32,17,gold);
-    box(290,14,115,35,17,'#185572');label('★ '+s.best.reduce((a,b)=>a+b,0)+' / 60',348,32,16,gold);
+    box(290,14,115,35,17,'#185572');label('★ '+s.best.reduce((a,b)=>a+b,0)+' / '+s.best.length*3,348,32,16,gold);
     for(let j=0;j<2;j++)box(13+200*j,68,194,34,17,'#0c3856e6');
-    label('伙伴 '+Port.residents(s)+' / 24  ›',110,85,16);
+    label('伙伴 '+Port.residents(s)+' / '+Port.capacity(s)+'  ›',110,85,16);
     label('三星装饰 '+ornaments.filter(([,m])=>n>=m).length+' / 4  ›',310,85,16);
     box(0,460,420,290,0,'#0d4865');
     const hint=!storage()?'存档不可用 · 进度仅本次有效':now<until?note:'点小动物互动 · 首次过关可获得建材';

@@ -1,4 +1,4 @@
-# 在独立临时文件生成归档，校验成功再替换同版本包。
+﻿# 在独立临时文件生成归档，校验成功再替换同版本包。
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
@@ -20,5 +20,5 @@ try {
       } finally { $stream.Dispose() }
     }
   } finally { $archive.Dispose() }
-  Move-Item -LiteralPath $temporary -Destination (Join-Path $PSScriptRoot '冰湾三消-v0.5-离线试玩.zip') -Force
+  Move-Item -LiteralPath $temporary -Destination (Join-Path $PSScriptRoot '冰湾三消-v0.6.1-离线试玩.zip') -Force
 } finally { Pop-Location }

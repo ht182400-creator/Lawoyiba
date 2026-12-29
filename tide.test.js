@@ -4,7 +4,7 @@ const T=require('./tide-rules'),levels=require('./tide-levels');
 for(const [i,l] of levels.entries()){
   test(l.name+' · 棋盘稳定、三星可达且已是最少步数',()=>{
     let b=l.board,h=l.hammer;
-    assert.match(b,/^[A-Da-d1-4.]{30}$/);
+    assert.match(b,/^[A-Ha-d1-4.]{30}$/);
     assert.equal(T.count(l,b),0);
     assert.equal(T.matches(b).hit.length,0);
     const [dir,steps]=T.routes(l,b).map(d=>[d,T.solve(l,b,h,l.moves,d)])
@@ -19,7 +19,7 @@ for(const [i,l] of levels.entries()){
         assert.equal(stage.hit.length-stage.cracked.length+stage.drops.length,stage.before.replaceAll('.','').length);
         for(let c=0;c<5;c++){
           const col=[...stage.after].filter((_,i)=>i%5===c).join('');
-          assert.match(col,/^\.*[A-Da-d1-4]*$/);
+          assert.match(col,/^\.*[A-Ha-d1-4]*$/);
         }
       }
       assert.equal(T.matches(next.board).hit.length,0);
@@ -105,4 +105,45 @@ test('第十五关连消引爆浮标，第十六关四连穿列触发浮标横�
   assert.deepEqual(out.rounds[0].beams,[{i:26,cross:false}]);
   assert.deepEqual(out.rounds[0].waves,[2]);
   assert.equal(T.count(l,b),10);
+});
+
+test('REEF-01 海星底色匹配，范围按换入位置计算，边角不跨行',()=>{
+  assert.deepEqual([...'EFGH'].map(T.color),[...'ABCD']);
+  const step=T.move(levels[20].board,[17,22],true);
+  assert.deepEqual(step.rounds[0].bursts,[22]);
+  // 交换同时触发上方红色三连和绿色四连，合并基础命中与爆破范围。
+  const base=T.matches(step.rounds[0].before,[17,22]).hit;
+  assert.deepEqual(new Set(step.rounds[0].hit),new Set([...base,16,17,18,21,22,23,26,27,28]));
+  assert.equal(T.count(levels[20],step.board),4);
+  const edge=T.move('.'.repeat(20)+'CABABEBACA',[25],true);
+  assert.deepEqual(edge.rounds[0].hit.sort((a,b)=>a-b),[20,21,25,26]);
+});
+test('REEF-02 海星、浮标双向连锁，重叠的薄冰只受一次伤害',()=>{
+  for(const i of [21,22]){
+    const round=T.move('.'.repeat(15)+'BCaDCF1GABACDAB',[i],true).rounds[0];
+    assert.deepEqual(round.bursts.sort((a,b)=>a-b),[20,22]);
+    assert.deepEqual(round.waves,[4]);
+    assert.deepEqual(round.cracked,[17]);
+    assert.equal(round.hit.length,new Set(round.hit).size);
+    assert.equal(round.after[27],'A');
+  }
+});
+test('REEF-03 无锤关只允许交换且最短路线会引发双星连爆',()=>{
+  const l=levels[22];
+  assert.equal(l.hammer,false);assert.equal(T.move(l.board,[18],l.hammer),null);
+  const moves=T.solve(l,l.board,l.hammer,l.moves);
+  assert.ok(moves.every(a=>a.length===2));
+  let board=l.board,bursts=0;
+  for(const action of moves){
+    const step=T.move(board,action,false);
+    bursts=Math.max(bursts,...step.rounds.map(r=>r.bursts.length));board=step.board;
+  }
+  assert.equal(bursts,2);
+});
+test('REEF-04 终关必须同时清空海星和配重达标',()=>{
+  const l=levels[23];
+  const b=[[8,13],[21,26],[21,26]].reduce((board,a)=>T.move(board,a,true).board,l.board);
+  assert.equal(T.count(l,b),l.goal);assert.equal(T.starsLeft(b),1);assert.equal(T.won(l,b),false);
+  assert.equal(T.won(l,l.board.replace(/[E-H]/g,T.color)),false);
+  assert.equal(T.won(l,T.move(b,[14],true).board),true);
 });

@@ -19,6 +19,14 @@ const TideLevels=[
   ['双舟初遇','...............ACABBBAACBACBBA','21212',4,2,'左篮救海豹，右篮救企鹅，两边都要满','先开最左列，再看最右列。',[],[2,2],0],
   ['岔流口','..........BDCCBBAACBAADAAABCBA','21211',5,3,'点下方分流板切换中列去向，不扣步','企鹅右边只有两点，先把中列分给企鹅。',[],[2,3],0],
   ['雪贝浅滩','..........BACDACACDBBDDCCACcAC','12121',6,3,'粉珠值两点，先算哪边更需要中列','海豹需要中列珍珠，先找底部的薄冰。',[2],[4,2],1],
-  ['日出归航','.....ADDAAD2BCDAABcBACAACCBCDD','11221',7,4,'浮标会横扫整行，放球前先检查分流','中列三点交给企鹅。先交换左起第二列最下两块。',[2,4],[2,5],0]
-].map(([name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0],i)=>({name,board,balls:[...balls].map(Number),goal,par,moves:par+1,hammer:i>=4,tip,clue,pearls,targets,start,switchable:!!targets&&i>=17}));
+  ['日出归航','.....ADDAAD2BCDAABcBACAACCBCDD','11221',7,4,'浮标会横扫整行，放球前先检查分流','中列三点交给企鹅。先交换左起第二列最下两块。',[2,4],[2,5],0],
+  ['海星浅滩','...............AAGCBCCACABBCAC','21212',5,2,'把绿海星向下滑，三消引爆周围九格','把绿海星下移一格，最后用锤子开左列。'],
+  ['逐浪礁','..........ABABCBACABCAEBACBC2B','21212',8,3,'海星和浮标能互相引爆，粉珠值 2 点','试着交换第二列和第三列最上方的蓝块和红块。',[1,3]],
+  ['双星回流','.....BBADABCACCADBHEABABbBACBC','21212',8,3,'无锤挑战 · 先碎冰，再让两颗海星连爆','从第三行的红块和绿块开始，留意右边的薄冰。',[1,3],null,0,'noHammer'],
+  ['星潮终章','.....BEECHCDBDAABACAABA3dDADBB','21212',8,4,'清星挑战 · 配重达标，还要引爆全部海星','先把第四列最上面的绿块下移，锤子留给落单的海星。',[1,3],null,0,'clearStars']
+].map(([name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0,challenge],i)=>({
+  name,board,balls:[...balls].map(Number),goal,par,moves:par+1,hammer:i>=4&&challenge!=='noHammer',
+  tip,clue,pearls,targets,start,switchable:!!targets&&i>=17,challenge,clearStars:challenge==='clearStars',
+  turtle:i>=20
+}));
 if(typeof module!=='undefined')module.exports=TideLevels;

@@ -39,7 +39,18 @@ for(const [i,l] of P.daily.entries())test('DAILY-0'+(i+1)+' '+l.name+' 可独立
   assert.equal(T.matches(l.board).hit.length,0);
   const plan=T.solve(l,l.board,l.hammer,l.moves);
   assert.equal(plan.length,l.par);
-  const tip=S.hint(T,require('./tide-hints')[20+i],l,l.board,l.hammer,l.moves,0);
+  const tip=S.hint(T,require('./tide-hints')[levels.length+i],l,l.board,l.hammer,l.moves,0);
   assert.equal(tip.steps,l.par);
   assert.deepEqual(tip.action,plan[0]);
+});
+
+test('REEF-05 从二十关迁移，港口奖励保留，四龟齐聚解锁珊瑚礁',()=>{
+  const old={best:Array(20).fill(3),current:19,silent:true,port:{built:4,earned:6,shows:3,night:false,last:20500,streak:3,todayStars:2}};
+  const s=P.restore(S.restore(JSON.stringify(old),levels.length));
+  assert.equal(s.current,20);assert.equal(s.silent,true);assert.deepEqual(s.port,old.port);
+  assert.equal(P.stars(s),20);assert.equal(P.balance(s),3);assert.equal(P.residents(s),24);
+  for(const i of [23,20,22,21]){assert.equal(P.reefOpen(s),false);s.best[i]=1}
+  assert.ok(P.reefOpen(s));assert.equal(P.balance(s),7);assert.equal(P.residents(s),P.capacity(s));
+  old.best[19]=0;
+  assert.equal(S.restore(JSON.stringify(old),levels.length).current,19);
 });

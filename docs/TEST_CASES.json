@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.5",
+  "version": "v0.6.1",
   "updated": "2026-12-29",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 59,"gap": 1,"total": 60},
+  "caseCount": {"automated": 70,"gap": 1,"total": 71},
   "cases": [
     {
       "id": "ORG-01",
@@ -724,6 +724,138 @@
       "steps": ["启航 提示与最短解"],
       "expected": {"par": 3},
       "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "TIDE-L21",
+      "level": "规则",
+      "module": "tide-levels.js / tide-rules.js",
+      "technique": "穷举与重放",
+      "title": "海星浅滩稳定性和三星最短解",
+      "input": {"level": 21,"moves": 3},
+      "steps": ["检查初始无匹配","搜索最短解","逐手验证守恒与重力压紧","最终判胜"],
+      "expected": {"par": 2,"won": true},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "TIDE-L22",
+      "level": "规则",
+      "module": "tide-levels.js / tide-rules.js",
+      "technique": "穷举与重放",
+      "title": "逐浪礁稳定性和三星最短解",
+      "input": {"level": 22,"moves": 4},
+      "steps": ["检查初始无匹配","搜索最短解","逐手验证守恒与重力压紧","最终判胜"],
+      "expected": {"par": 3,"won": true},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "TIDE-L23",
+      "level": "规则",
+      "module": "tide-levels.js / tide-rules.js",
+      "technique": "穷举与重放",
+      "title": "双星回流稳定性和三星最短解",
+      "input": {"level": 23,"moves": 4},
+      "steps": ["检查初始无匹配","搜索最短解","逐手验证守恒与重力压紧","最终判胜"],
+      "expected": {"par": 3,"won": true},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "TIDE-L24",
+      "level": "规则",
+      "module": "tide-levels.js / tide-rules.js",
+      "technique": "穷举与重放",
+      "title": "星潮终章稳定性和三星最短解",
+      "input": {"level": 24,"moves": 5},
+      "steps": ["检查初始无匹配","搜索最短解","逐手验证守恒与重力压紧","最终判胜"],
+      "expected": {"par": 4,"won": true},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "REEF-01",
+      "level": "规则",
+      "module": "tide-rules.js",
+      "technique": "组合与状态转换",
+      "title": "海星底色、换入位置和边界裁切",
+      "input": {"version": "v0.6"},
+      "steps": ["第 21 关交换 17 和 22，另锤左下角海星"],
+      "expected": {"result": "爆心在 22，角落最多命中四格"},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "REEF-02",
+      "level": "规则",
+      "module": "tide-rules.js",
+      "technique": "组合与状态转换",
+      "title": "海星与浮标双向连锁",
+      "input": {"version": "v0.6"},
+      "steps": ["锤击相邻浮标或海星"],
+      "expected": {"result": "两颗海星和一行横扫，同格只碎冰一次"},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "REEF-03",
+      "level": "规则",
+      "module": "tide-rules.js",
+      "technique": "组合与状态转换",
+      "title": "无锤限制",
+      "input": {"version": "v0.6"},
+      "steps": ["第 23 关尝试锤击后搜索最短解"],
+      "expected": {"result": "拒绝锤击，三次交换可引爆双星并获救"},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "REEF-04",
+      "level": "规则",
+      "module": "tide-rules.js",
+      "technique": "组合与状态转换",
+      "title": "配重和清星双条件",
+      "input": {"version": "v0.6"},
+      "steps": ["第 24 关第三步满篮，第四步锤 14"],
+      "expected": {"result": "第三步未通过，第四步获救"},
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "REEF-05",
+      "level": "规则",
+      "module": "port-state.js",
+      "technique": "组合与状态转换",
+      "title": "旧档保留与珊瑚解锁",
+      "input": {"version": "v0.6"},
+      "steps": ["迁入已建成并燃放过烟花的 20 关存档，乱序完成四关"],
+      "expected": {"result": "港口收支和昼夜不变，四龟齐聚才解锁珊瑚，伙伴达 28"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "REEF-06",
+      "level": "浏览器",
+      "module": "chart.js / tide-app.js / port-view.js",
+      "technique": "组合与状态转换",
+      "title": "航海图和终关中途往返",
+      "input": {"version": "v0.6"},
+      "steps": ["四章切换，无锤玩法，终关满篮后进入每日挑战再返回，撤回并结算，点名册"],
+      "expected": {"result": "四章关数为 8、8、4、4，海星和步数可恢复，海龟互动与关号对应"},
+      "automation": "node browser-check.cjs --reef-only",
+      "status": "PASS"
+    },
+    {
+      "id": "TIP-01",
+      "level": "浏览器",
+      "module": "tide-app.js / tide.css / tide.html",
+      "technique": "输入方式与状态转换",
+      "title": "特殊方块说明与选中、拖动、锤击共存",
+      "input": {"daily": "逐浪","levels": [9,20,23,21,15]},
+      "steps": ["复现逐浪六行一列浮标并悬停和聚焦","小屏轻点、取消、撤回及切换特殊块","完成第 21 关并在第 15 关锤击浮标"],
+      "expected": {"result": "浮标随落点更新，说明不挡邻格，轻点选择不扣步星，无锤关不推荐锤击，直接拖动与锤击仍有效"},
+      "automation": "node browser-check.cjs --tips-only",
       "status": "PASS"
     }
   ]

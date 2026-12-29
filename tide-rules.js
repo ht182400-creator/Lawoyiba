@@ -1,9 +1,11 @@
 'use strict';
 const Tide=(()=>{
   const W=5,H=6,N=W*H;
-  const colors={a:'A',b:'B',c:'C',d:'D',1:'A',2:'B',3:'C',4:'D'};
+  const colors={E:'A',F:'B',G:'C',H:'D',a:'A',b:'B',c:'C',d:'D',1:'A',2:'B',3:'C',4:'D'};
   const color=k=>colors[k]||k;
   const ice=k=>k>='a'&&k<='d',buoy=k=>k>='1'&&k<='4';
+  const star=k=>k>='E'&&k<='H';
+  const starsLeft=b=>[...b].filter(star).length;
   const weight=(l,c)=>l.balls[c]+Number(l.pearls?.includes(c)??false);
   function height(b,c){
     for(let y=0;y<H;y++)if(b[y*W+c]!=='.')return H-y;
@@ -21,6 +23,7 @@ const Tide=(()=>{
     return totals;
   }
   function won(l,b,side=l.start){
+    if(l.clearStars&&starsLeft(b))return false;
     return l.targets?loads(l,b,side).every((n,i)=>n>=l.targets[i]):count(l,b)>=l.goal;
   }
   function routes(l,b,side=l.start){
@@ -31,7 +34,7 @@ const Tide=(()=>{
       Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W))===1;
   }
   function matches(b,swap=[]){
-    const base=b.replace(/[a-d1-4]/g,color);
+    const base=b.replace(/[a-d1-4E-H]/g,color);
     const groups=[];
     for(const d of [1,W]){
       for(let i=0;i<N;i++){
@@ -59,11 +62,21 @@ const Tide=(()=>{
     return {hit:[...hit],beams,groups};
   }
   function collapse(board,hit,smash){
-    const affected=new Set(hit),waves=new Set(),cracked=[];
+    const affected=new Set(hit),waves=new Set(),cracked=[],bursts=[];
+    // Set 遍历新增命中格，星爆和浮标相互触发，同一格只处理一次。
     for(const i of affected)if(buoy(board[i])){
       const y=Math.floor(i/W);
       waves.add(y);
       for(let j=y*W;j<(y+1)*W;j++)if(board[j]!=='.')affected.add(j);
+    }
+    else if(star(board[i])){
+      const x=i%W,y=Math.floor(i/W);
+      bursts.push(i);
+      for(let r=Math.max(0,y-1);r<=Math.min(H-1,y+1);r++){
+        for(let c=Math.max(0,x-1);c<=Math.min(W-1,x+1);c++){
+          if(board[r*W+c]!=='.')affected.add(r*W+c);
+        }
+      }
     }
     const remaining=board.split(''),after=Array(N).fill('.'),drops=[];
     for(const j of affected){
@@ -77,7 +90,7 @@ const Tide=(()=>{
         after[to]=remaining[i];drops.push({i,to});to-=W;
       }
     }
-    return {after:after.join(''),drops,hit:[...affected],cracked,waves:[...waves]};
+    return {after:after.join(''),drops,hit:[...affected],cracked,bursts,waves:[...waves]};
   }
   // 步骤只接收已稳定棋盘。单格数组表示一次锤击。
   function move(b,action,hammer){
@@ -127,6 +140,6 @@ const Tide=(()=>{
     }
     return null;
   }
-  return {height,count,near,matches,move,options,solve,color,ice,buoy,weight,lane,loads,won,routes};
+  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes};
 })();
 if(typeof module!=='undefined')module.exports=Tide;

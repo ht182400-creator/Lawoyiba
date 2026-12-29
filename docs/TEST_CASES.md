@@ -1,6 +1,6 @@
 # 测试用例库（可读版）
 
-> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **60** 项：已自动化 **59** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
+> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **71** 项：已自动化 **70** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
 > 场景 ID 由 JSON 维护，`*.test.js`、本文档与 [docs/TEST_REPORT.md](TEST_REPORT.md) 中一一对应。
 
 ## 1　原版拆扣单元用例（ORG-01 ~ ORG-06，6 项）
@@ -16,14 +16,14 @@
 | ORG-05 | 暗礁湾只下落、两列才算六颗 | 动作序列 `[0, 10]` | 第 1 手后 0 颗；第 2 手后 6 颗 | 状态转换 |
 | ORG-06 | 闪电开局切断蓝扣 | 动作顺序 `[12, 0]` 与 `[0, 12]` | 初始蓝组 9、横扫后蓝组 4；先闪电剩 5、先蓝剩 10 | 错误推测 |
 
-## 2　三消逐关稳定与最短解用例（TIDE-L01 ~ TIDE-L16，16 项，第三章见第 4 节）
+## 2　三消逐关稳定与最短解用例（TIDE-L01 ~ TIDE-L16，16 项，第三章见第 4 节，第四章见第 6 节）
 
 对应实现：`tide-levels.js`、`tide-rules.js`；执行文件：`tide.test.js` 逐关循环。所有关卡共享同一套断言与预期：
 
-1. 棋盘匹配 `/^[A-Da-d1-4.]{30}$/`、无初始自消（`matches().hit.length===0`）、初始入篮 0。
+1. 棋盘匹配 `/^[A-Ha-d1-4.]{30}$/`、无初始自消（`matches().hit.length===0`）、初始入篮 0。
 2. `T.solve(level, board, hammer, moves)` 的解长度 **等于 `par`**（三星可达且不能少走一步）。
 3. 每步 `T.move` 非空；交换对称 `move(b,[i,j]) ≡ move(b,[j,i])`（普通交换）。
-4. 逐轮守恒：`hit.length - cracked.length + drops.length === before.replaceAll('.','').length`；列内匹配 `/^\.*[A-Da-d1-4]*$/`（无悬空块）；`count(after) >= count(before)`。
+4. 逐轮守恒：`hit.length - cracked.length + drops.length === before.replaceAll('.','').length`；列内匹配 `/^\.*[A-Ha-d1-4]*$/`（无悬空块）；`count(after) >= count(before)`。
 5. 结算后棋盘仍稳定，最终 `T.count >= goal`。
 
 | ID | 关卡 | goal | par / moves | 锤 | 珍珠列 | 预期步数 | 预期入篮 |
@@ -99,3 +99,24 @@
 | DAILY-05 | 融雪 提示与最短解 | node --test port.test.js | PASS |
 | DAILY-06 | 逐浪 提示与最短解 | node --test port.test.js | PASS |
 | DAILY-07 | 启航 提示与最短解 | node --test port.test.js | PASS |
+
+## 6　珊瑚海与挑战关
+
+| ID | 场景 | 预期 | 执行 | 状态 |
+|---|---|---|---|---|
+| TIDE-L21 | 海星浅滩稳定性和三星最短解 | 最短 2 步获救 | node --test tide.test.js | PASS |
+| TIDE-L22 | 逐浪礁稳定性和三星最短解 | 最短 3 步获救 | node --test tide.test.js | PASS |
+| TIDE-L23 | 双星回流稳定性和三星最短解 | 最短 3 步获救 | node --test tide.test.js | PASS |
+| TIDE-L24 | 星潮终章稳定性和三星最短解 | 最短 4 步获救 | node --test tide.test.js | PASS |
+| REEF-01 | 海星底色、换入位置和边界裁切 | 爆心在 22，角落最多命中四格 | node --test tide.test.js | PASS |
+| REEF-02 | 海星与浮标双向连锁 | 两颗海星和一行横扫，同格只碎冰一次 | node --test tide.test.js | PASS |
+| REEF-03 | 无锤限制 | 拒绝锤击，三次交换可引爆双星并获救 | node --test tide.test.js | PASS |
+| REEF-04 | 配重和清星双条件 | 第三步未通过，第四步获救 | node --test tide.test.js | PASS |
+| REEF-05 | 旧档保留与珊瑚解锁 | 港口收支和昼夜不变，四龟齐聚才解锁珊瑚，伙伴达 28 | node --test port.test.js | PASS |
+| REEF-06 | 航海图和终关中途往返 | 四章关数为 8、8、4、4，海星和步数可恢复，海龟互动与关号对应 | node browser-check.cjs --reef-only | PASS |
+
+## 7　方块说明
+
+| ID | 场景 | 预期 | 执行 | 状态 |
+|---|---|---|---|---|
+| TIP-01 | 悬停、键盘、触屏与移动后的特殊块 | 说明不挡邻格，不扣步星。拖动、锤击保持原行为 | node browser-check.cjs --tips-only | PASS |
