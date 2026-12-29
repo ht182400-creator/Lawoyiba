@@ -19,3 +19,7 @@ body.night{background:radial-gradient(ellipse at 50% 26%,#3b6287,#20294b 60%,#09
 .chapters button{margin:0;color:#225872;background:transparent;box-shadow:none;padding:2.2cqw 0;font-size:3.4cqw}
 .chapters button[aria-pressed=true]{background:#126282;color:white}
 .chapters+nav button{padding:1.25cqw}
+
+body.dawn{background:radial-gradient(ellipse at 49% 8%,#f6ae84,#258395 54%,#103a53)}
+.chapters button{font-size:3.35cqw;line-height:1.45;padding:1.3cqw 1cqw;white-space:pre-line}
+dialog:has(.chapters) {padding-top:3.5cqw}

@@ -1,28 +1,293 @@
+// 自动生成，修改 bay-view.js / tide-state.js / tide-hints.js / tide-app.js 后运行 node bundle.cjs
+(()=>{
+'use strict';
+/** 创建一个挂在当前页面的画布与音效实例。静音取值由各入口提供。 */
+function createBayView(isMuted){
+const $=s=>document.querySelector(s), g=$('canvas').getContext('2d'), dialog=$('dialog');
+g.scale(3,3);g.lineJoin='round';g.lineCap='round';
+const navy='#0c3856',white='#f6ffff',gold='#ffd449';
+const fill=color=>{g.fillStyle=color;g.fill()};
+function stroke(c,w){g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+function box(x,y,w,h,r,c,line,sw=1){
+  g.beginPath();g.roundRect(x,y,w,h,r);fill(c);if(line)stroke(line,sw);
+}
+function oval(x,y,w,h,c,line,sw=1){
+  g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);fill(c);if(line)stroke(line,sw);
+}
+function path(d,c,line,w=1){
+  let p=new Path2D(d);if(c){g.fillStyle=c;g.fill(p)}
+  if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke(p)}
+}
+function line(x,y,a,b,c,w){g.beginPath();g.moveTo(x,y);g.lineTo(a,b);stroke(c,w)}
+function gradient(y,h,...colors){
+  const c=g.createLinearGradient(0,y,0,y+h);
+  colors.forEach((v,i)=>c.addColorStop(i/(colors.length-1),v));return c;
+}
+function label(str,x,y,size,color=white,weight=800,align='center'){
+  g.fillStyle=color;g.font=weight+' '+size+'px "Microsoft YaHei", "PingFang SC", sans-serif';
+  g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);
+}
+function local(x,y,fn,rot=0,s=1){
+  g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);fn();g.restore();
+}
+function shine(x,y,r,c=white){
+  local(x,y,()=>path('M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10',c),0,r/10);
+}
+function ball(x,y,s=1){
+  local(x,y,()=>{
+    oval(0,0,12,12,gradient(-12,24,'#fff58a','#ffca28','#ed7c0b'),'#99470e',1.5);
+    oval(0,-1,9,9,'#ffcc38','#fff699',1.5);
+    path('M0 -7L2 -2L7 -1L3 2L4 6L0 4L-4 6L-3 2L-7 -1L-2 -2Z','#f18a10');
+    oval(-5,-6,3,2,white);
+  },0,s);
+}
+function aurora(t){
+  box(0,0,420,750,0,gradient(0,330,'#0b193b','#222660','#5756a9','#ffabb7'));
+  for(let i=0;i<56;i++){
+    const x=(i*167)%420,y=68+(i*53)%185;
+    shine(x,y,1.8+1.3*Math.sin(1.4*t+i),'#fff9e7');
+  }
+  for(let j=0;j<2;j++){
+    const top=156+31*j;
+    g.beginPath();g.moveTo(0,70);
+    for(let x=0;x<=420;x+=4)g.lineTo(x,top+18*Math.sin(x/46+t*.44+j)+9*Math.cos(x/24+t*.38));
+    g.lineTo(420,70);fill(gradient(80,top-51,'#64ffff00','#54ffff10',j?'#40ffd9b0':'#9674ffb0'));
+  }
+  const glow=g.createRadialGradient(32,168,15,32,168,48);
+  glow.addColorStop(0,'#fffec96b');glow.addColorStop(1,'#ffeab300');
+  oval(32,168,48,48,glow);oval(32,168,19,19,'#fff8d8');
+  oval(24,172,4,4,'#f4e9bd');oval(37,159,3,3,'#f4e9bd');
+  shine(58,194,5);shine(114,217,4);
+}
+function backdrop(t,number,turns){
+  const night=number>=8;
+  if(night)aurora(t);
+  else{
+  box(0,0,420,750,0,gradient(0,580,'#34b9e4','#83e3fc','#fff6c9'));
+  oval(50,202,39,39,'#fffbcc83');oval(50,202,31,31,'#fffbdc');
+  for(let i=0;i<7;i++){
+    const x=(65*i+t*4)%530-60,y=168+i*24;
+    oval(x,y,49,6,'#ffffff83');oval(x-4,y-4,23,8,'#ffffff8a');
+  }
+  }
+  path('M0 315L77 232L131 317L238 250L420 320V612H0Z',night?'#7f8fd0':'#67c1de');
+  path('M10 303L77 232L126 310L84 272L81 286L60 265Z','#e4fcff');
+  path('M0 308L49 282L82 306L119 292L181 306V595H0Z','#4394bc');
+  path('M0 317L39 299L62 316L95 312L119 334L144 320V600H0Z','#297ca7');
+  path('M0 311L53 310L44 437L20 423L26 513L0 520Z','#3a9ec6');
+  path('M0 369L24 386L16 460L0 448Z','#77d6e4');
+  if(night){
+    path('M0 308L49 282L82 306L119 292L181 306V615H0Z',gradient(290,325,'#37296d77','#152e65cf'));
+    const beamY=217+25*Math.sin(t*.8);
+    path('M23 237L180 '+(beamY-20)+'V'+(beamY+24)+'Z','#ffef914d');
+  }
+  for(let i=0;i<42;i++){
+    oval((i*117+8*Math.sin(t+i))%430,(i*49+t*(11+i%12))%608,1+i%3*.6,1+i%3*.6,'#ffffff99');
+  }
+  // 灯塔与落脚的冰台
+  path('M8 302L16 242H33L42 302Z',white,navy,2);
+  path('M12 271L36 262L38 277L10 286Z','#fa634c');
+  box(14,231,21,15,2,gold,navy,2);
+  box(10,245,29,5,2,'#de493f',navy,2);
+  path('M9 231L24 218L40 231Z','#fa634c',navy,2);
+  line(24,218,24,212,navy,2);
+  path('M0 301L49 298L53 314L40 346L20 330L0 335','#83e7f2','#1e749a',2);
+  box(-18,295,71,15,7,white,'#b4e8f3',2);
+  for(let i=0;i<3;i++)line(57+i*24,307,69+i*24,307,'#ffffffbf',3);
+  box(5,324,61,26,13,'#0c526edb');
+  label('安全线',35,337,14);
+  if(night)box(0,608,420,60,0,'#182f60');
+  const wave=601+number%8*2+turns*3;
+  for(let j=0;j<3;j++){
+    g.beginPath();g.moveTo(-20,760);
+    for(let i=-20;i<=445;i+=3)g.lineTo(i,wave+j*21+7*Math.sin(i*.046+t*2+j*4));
+    g.lineTo(445,760);fill((night?['#4ebdca','#3872ac','#243a76']:['#b0fbff','#36cce3','#108bc0'])[j]);stroke(j?'#86f3ff':white,3);
+  }
+}
+function pulley(x,y,r,t){
+  local(x,y,()=>{
+    oval(0,0,r,r,navy,'#05263e',2);
+    oval(0,0,r-4,r-4,'#3782a8','#aed3d8',2);
+    for(let i=0;i<4;i++)local(0,0,()=>box(-2,-r+6,4,r-6,2,navy),i*Math.PI/2);
+    oval(0,0,5,5,gold,navy,2);
+  },t);
+}
+function rope(x,y,a,b){
+  line(x,y,a,b,'#644024',7);line(x,y,a,b,'#ffcb75',4);
+  g.setLineDash([2,6]);line(x,y,a,b,'#b3753a',3);g.setLineDash([]);
+}
+function seal(y,t,win,anchor=161){
+  const bounce=win?Math.abs(Math.sin(t*6))*7:Math.sin(t*3)*2;
+  rope(75,anchor,75,y-96);
+  local(75,y,()=>{
+    path('M-51 -15L0 -98L51 -15',null,'#6a432c',5);
+    path('M-51 -15L0 -98L51 -15',null,'#ffdf8a',2.5);
+    oval(0,-98,7,7,'#327194',navy,2);
+    oval(0,-15,54,19,'#d84530',navy,3);
+    local(0,-50-bounce,()=>{
+      oval(0,16,32,33,'#cedfec',navy,2.6);
+      oval(0,19,24,25,white);
+      oval(0,13,29,8,'#ef5341',navy,2);
+      path('M16 11Q43 6 43 30L28 27Z','#ff6046',navy,2);
+      path('M-37 -6C-37 -53 33 -59 37 -7C46 24 -46 24 -37 -6Z',gradient(-42,62,white,'#f1f8fe','#bdd5ea'),navy,2.7);
+      oval(-24,1,7,4,'#ffada6');oval(24,1,7,4,'#ffada6');
+      for(const k of [-1,1]){
+        if(win||t%4<.11)path('M'+(k*16-5)+' -5q5 -9 10 0',null,navy,2.8);
+        else{oval(k*16,-7,5.3,6.5,'#102b41');oval(k*16+1,-9,2,2,white)}
+        for(let j=0;j<2;j++)line(k*26,4+j*3,k*40,3+j*6,navy,1.3);
+      }
+      oval(0,3,13,9,white);oval(0,-1,5,3.5,navy);
+      path('M-6 4Q-4 8 0 3Q4 8 6 4',null,navy,1.7);
+      local(-8,-39,()=>{
+        path('M-22 1C-22 -32 21 -31 21 1Z','#ffb42f',navy,2.3);
+        oval(0,-24,7,7,'#fe673f',navy,2);
+        box(-25,-6,49,11,5,'#ff7141',navy,2);line(-17,-2,-5,-2,'#ffc685',2);
+      },-.2);
+    },Math.sin(t*2)*.046);
+    path('M-51 -16Q0 7 51 -16',null,navy,22);
+    path('M-51 -16Q0 7 51 -16',null,'#ff6337',17);
+    for(const k of [-1,1]){
+      line(k*21,-6,k*34,-10,white,17);
+      local(k*32,-25-(win?13+Math.sin(t*9)*6:0),()=>oval(0,0,10,17,'#e7f3fc',navy,2),k*(win?.64:-.64));
+    }
+    line(-6,-7,6,-7,'#ffba76',3);
+  });
+}
+const skins={B:['#62e7ff','#039ace','#04659d','蓝色波纹'],A:['#ffb589','#ff654e','#bf3831','红色三角'],C:['#b2fc96','#41cb87','#11855e','绿色方框'],X:['#efb5ff','#b972f4','#7d39c2','横向闪电']};
+function tile(x,y,k,glow,spin=0,s=1){
+  const [hi,mid,lo]=skins[k];
+  local(x,y,()=>{
+    box(-22,-20,44,44,10,lo,'#103655',2);
+    box(-21,-22,42,41,10,gradient(-22,40,hi,mid),glow?'#fff78a':'#d8ffff',glow?3:1.5);
+    oval(0,-1,15,15,lo,hi,1.5);oval(0,-3,14,14,mid);
+    local(0,-3,()=>{
+      if(k==='B')path('M-8 -3Q-4 -7 0 -3T8 -3M-8 4Q-4 0 0 4T8 4',null,white,3);
+      if(k==='A')path('M0 -8L8 6H-8Z',null,white,3.3);
+      if(k==='C')box(-6,-6,12,12,2,'transparent',white,3.2);
+      if(k==='D')path('M0 -9L7 0L0 9L-7 0Z',null,white,3.2);
+      if(k==='X')path('M3 -12L-9 1H-2L-4 12L9 -2H2Z',gold,'#fff6a9',1.8);
+    },spin);
+    line(-14,-18,-7,-18,'#ffffff98',2.5);
+    if(glow)box(-23,-24,46,49,10,'#fff8cd24','#ffdc46',2.6);
+  },0,s);
+}
+skins.D=['#e1b3ff','#ad60ec','#6a31ba','紫色菱形'];
+const cx=c=>176+c*48,clamp=n=>Math.max(0,Math.min(1,n));
+let audioCtx;
+function tone(hz,end,duration=.13){
+  if(isMuted()||!window.AudioContext)return;
+  try{
+  audioCtx??=new AudioContext();
+  if(audioCtx.state==='suspended')audioCtx.resume().catch(e=>console.warn('音频未启用',e.name));
+  const o=audioCtx.createOscillator(),vol=audioCtx.createGain(),now=audioCtx.currentTime;
+  o.frequency.setValueAtTime(hz,now);o.frequency.exponentialRampToValueAtTime(end,now+duration);
+  vol.gain.setValueAtTime(.065,now);vol.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  o.connect(vol).connect(audioCtx.destination);o.start();o.stop(now+duration);
+  }catch(error){console.warn('当前设备无法播放音效',error.name)}
+}
+function button(x,y,w,h,name,fn){
+  const b=document.createElement('button');
+  b.style.cssText='left:'+x/4.2+'%;top:'+y/7.5+'%;width:'+w/4.2+'%;height:'+h/7.5+'%';
+  b.setAttribute('aria-label',name);b.onclick=fn;$('main').appendChild(b);return b;
+}
+function topBar(points,number,level,steps,menuTitle){
+  box(0,0,420,61,0,'#0a395a');
+  local(30,30,()=>{
+    oval(0,0,17,17,'#ff633b',white,3);oval(0,0,8,8,navy,white,2);
+    for(let i=0;i<4;i++)local(0,0,()=>box(-4,-17,8,9,1,white),i*Math.PI/2+.6);
+  });
+  label(menuTitle||'拉我一把！',59,31,23,white,900,'left');
+  if(menuTitle){
+    box(163,13,139,36,17,'#106586','#51b7ce',1.4);
+    label(String(number+1).padStart(2,'0')+' · '+level.name,223,31,15,white);
+    path('M278 28h12l-6 7Z',white);
+  }else{
+    box(183,18,112,26,13,'#12547a');label('0'+(number+1)+' · '+level.name,239,31,13,'#c5faff');
+  }
+  for(const x of [332,382])oval(x,31,19,19,'#1b5676','#367595',1.5);
+  path('M321 28H325L331 23V39L325 34H321Z',white);
+  path(isMuted()?'M335 28L342 35M335 35L342 28':'M335 27Q340 31 335 35M339 24Q346 31 339 38',null,white,2);
+  path('M375 27A9 9 0 1 1 374 35M375 22V28H381',null,white,3);
+  box(17,73,114,38,19,navy);label('剩余 '+steps+' 步',74,92,17,steps===1?gold:white);
+  if(level.targets)return;
+  box(143,73,260,38,19,navy);
+  if(level.pearls?.length)label('配重',164,92,14,gold);
+  else ball(164,92,.96);
+  box(185,85,125,14,7,'#031f33');
+  if(points>0)box(185,85,125*Math.min(1,points/level.goal),14,7,gold);
+  label(Math.round(points)+' / '+level.goal,355,92,18);
+}
+return {$,g,dialog,navy,white,gold,box,oval,path,line,gradient,label,local,shine,ball,backdrop,pulley,rope,seal,skins,tile,cx,clamp,tone,button,topBar};
+}
+
+'use strict';
+const TideState=(()=>{
+  const key='seal.tide.v1';
+  /** 迁移 8/16 关存档，忽略无效星级和关号。 */
+  function restore(raw,size){
+    const saved={best:Array(size).fill(0),current:0,silent:false};
+    let data;
+    try{data=JSON.parse(raw)}catch(error){console.warn('存档格式异常，使用初始进度',error.name)}
+    if(!Array.isArray(data?.best))return saved;
+    saved.best=saved.best.map((_,i)=>[1,2,3].includes(data.best[i])?data.best[i]:0);
+    if(Number.isInteger(data.current)&&data.current>=0&&data.current<size)saved.current=data.current;
+    const end=data.best.length;
+    if([8,16].includes(end)&&end<size&&saved.best[end-1])saved.current=end;
+    saved.silent=data.silent===true;
+    return saved;
+  }
+  /** 按可选分流方向查表，优先步数最少的方案，同长保留当前方向。 */
+  function hint(T,table,l,board,hammer,left,side){
+    let best=null;
+    for(const dir of T.routes(l,board,side)){
+      const line=table[dir+':'+Number(hammer)+board];
+      if(line&&line[0]<=left&&(!best||line[0]<best.steps)){
+        best={side:dir,steps:line[0],action:line.slice(1)};
+      }
+    }
+    return best;
+  }
+  return {key,restore,hint};
+})();
+if(typeof module!=='undefined')module.exports=TideState;
+
+'use strict';
+// 自动生成，请运行 node build-hints.cjs 更新。
+const TideHints=[{"0:0...............BAA.CBAC.ACBC.C":[1,25,26],"0:0...............BABACBACBACBCBC":[2,17,18],"0:0................ABAC.ACBA.CCBC":[1,17,18]},{"0:0...................B...BCC..BB":[1,23,24],"0:0..................BBCACBCCCAAB":[2,21,26],"0:0..................B.CACC.CCAA.":[1,21,26],"0:0...............CAABBAACBCCCAAB":[2,21,26],"0:0...............A..BBA..BCC..AB":[1,23,24],"0:0...............CA.BBAC.BCCC.AB":[2,15,16],"0:0................A.BB.A.BC.C.AB":[1,28,29],"0:0...............CA.B.AC.C.CC.A.":[1,15,16],"0:0...............CA..BAC..CCC..A":[1,15,16],"0:0...............CAAB.AACC.CCAA.":[1,22,27],"0:0...............C....A....CAAB.":[1,20,25],"0:0...............C.ABBA.CBCC.CAB":[1,28,29],"0:0...............CAA.BAAC.CCCA.A":[1,26,27]},{"0:0...............C...ADC..DCB.CC":[1,20,21],"0:0..........C....DC..AAADADCBACC":[2,22,27],"0:0..........CDBDADCDBBAADADCBACC":[2,22,27],"0:0..............ACD.DBDC.BDCB.CC":[1,20,21]},{"0:0...............CC..ADC..CCA..B":[1,25,26],"0:0...............CC.DADC.CDCA.DB":[2,23,24],"0:0...............C..DAD..CDA..DB":[1,23,24],"0:0..........CCADADCACDAACABCADDB":[3,22,23]},{"0:1....................AD...DB.B.":[1,28],"0:1..........AAC.ACCA.BADC.ADBCBA":[2,12,17],"0:0..........AAC.ACCA.BADC.ADBC.A":[1,12,17],"0:1..........AADCACCADBADCDADBCBA":[3,12,13],"0:1...............C....AC.C.DCCD.":[1,28],"0:1.............C.CCDD.ADCD.DBCBB":[2,26,27],"0:1.............CACCDDBADCDADBCBA":[2,28],"0:1.............CAC..DBA..DAB..BA":[1,19],"0:1.............CACD.DBAD.DADB.BA":[2,25,26],"0:0.............C.CD.D.AD.D.DB.B.":[1,25,26],"0:0.............C.CCDD.ADCD.DBCB.":[2,16,17],"0:0..............ACCDCBADCDADBCDA":[1,17,18],"0:1..........AADC.CCAD.ADCD.DBCBB":[3,12,17],"0:1.............CA.A.DB.C.DA.B.BA":[1,19],"0:1...........A.CA.C.DB.D.DADBDBA":[2,21,26],"0:0...........A.C..C.D..D.D.DBDB.":[1,21,26],"0:0...........A..A.C.CB.D.DADBDDA":[1,21,26],"0:1..........AA.CACA.DBAD.DADBDBA":[3,15,16],"0:1.............CAAA.DBCA.DAAB.BA":[2,20,21],"0:1.............CAA..DBC..DAB..BA":[1,19],"0:0.............C.AA.D.CA.D.AB.B.":[1,20,21],"0:0..........AA.C.CA.D.AD.D.DBDB.":[2,15,16],"0:0..........AA..ACA.CBAD.DADBDDA":[2,15,16],"0:0..........AADC.CCAD.ADCD.DBCB.":[3,12,17],"0:0..........AAD.ACCACBADCDADBCDA":[2,12,17]},{"0:0.........A....D..D.DBDB.CDBD.A":[1,21,26],"0:0.......DBA.DBBD.AADDBDDACDBDBA":[2,18,23],"0:1......DDBA.ABBD.DADDBBDACDCDBA":[3,26],"0:1.....CDDBACABBDDCADDBBDACDCDBA":[3,22],"0:0..........CD...CA..ADC..DDCD.C":[1,15,16],"0:1.....CD...CAD.ADCB.DBBA.CDCDAA":[2,27],"0:1.....CD...CADBADCBBDBBAACDCDBA":[3,23,28],"0:1...............C....A...AD.D.C":[1,27],"0:1..........CD...CA...DCD.ADCD.C":[2,15,16],"0:0..........CD...CA...DC..ADCD.C":[1,15,16],"0:0.....CD...CA.BADCBBDBBAACDCDBA":[2,24,29],"0:0..........C..BAA..BDD.DACDDABA":[1,23,28],"0:0..........CD.BACA.BDDCDACDCABA":[2,15,16],"0:0.....CD.BACABBDDCADDBBDACDCDBA":[3,17,22],"0:0.....CD.BACADBDDCBDDBBAACDCDBA":[2,24,29],"0:0.............BAC..BDA..ACD.ABA":[1,23,28],"0:0..........CD.BACA.BDDCAACDCDBA":[2,15,16],"0:0..........CD..ACA..DDCA.CDCDAA":[1,15,16]},{"0:0.......CA..BAB..BDB..DBCC.CBBA":[1,16,17],"0:0.....B.CA.CBAB.BCDB.CDBCCCCBBA":[2,15,16],"0:1.....BBCA.CCAB.BDDB.CDBCCCCBBA":[3,16],"0:0.......CA..BAB..BDB..DBCC.DBBA":[1,16,17],"0:0.......CA...AB...DB...DCC.DBBA":[1,26,27],"0:0.....B.CA.CBAB.BCDB.CDBCCCDBBA":[2,15,16],"0:1.....BBCACCCABABDDCBCDBCCCCBBC":[4,18,19],"0:0...........B..C.D..A.D..C.CAAC":[1,14,19],"0:0...........B.AC.D.BA.D.CB.CABC":[2,23,24],"0:0.......CAC.BABA.BDCB.DBCC.CBBC":[2,18,19],"0:0.....B.CACCBABABCDCBCDBCCCCBBC":[3,15,16],"0:0.............BC...CB...CC.BCBC":[1,27,28],"0:0...........BCBC.BDCB.DBCC.DBBC":[2,16,17],"0:0.....B....CBCBCBCDCBCDBCCCDBBC":[3,15,16],"0:0.....B....C....B.CB.C.CB.C.BC.":[1,27,28],"0:0.....B....CBCB.BCDB.CDBC.CDBB.":[2,16,17],"0:0.....B.CACCBABABCDCBCDBCCCDBBC":[3,15,16],"0:0.......CAC.BABA.BDCB.DBCC.DBBC":[2,18,19],"0:0..............C....A....C.BAAC":[1,14,19],"0:0.............AC...BA...CB.BABC":[2,23,24],"0:0.......CAC..ABA..DCB..DCC.DBBC":[2,18,19]},{"0:1.....B....B....D....B....C...C":[1,29],"0:1....CB..CDB.ABDD.BDAB.CACCBBAB":[2,18,19],"0:0.....B..CDB.ABDD.BDAB.CACCBBAB":[1,18,19],"0:1....CB..CDBBABDDABDABACACACBAB":[3,25,26],"0:0.....B..CDBBABDDABDABACACACBAB":[2,25,26],"0:1B...CBBDCDDDABDDABDABACACACBAB":[4,7,12],"0:0B....BBDCDDDABDDABDABACACACBAB":[3,7,12],"0:1ABAACBBDCDDDABDDABDABACACACBAB":[4,18,19],"0:0.....A....B....D.A..A.A..AABAC":[1,27,28],"0:0.....A....BB...DBA..BAA..AABAC":[2,20,21],"0:0..........A....BB...DB...BA...":[1,25,26],"0:1.....AB...BB...DAA..BAA..ACBAC":[3,26],"0:1...ACABACDBBABDDABDABACACACBAB":[4,18,19],"0:0...ACA.ACDBBABDDBBDABACACAABAB":[3,18,19],"0:0...ACA.ACDB.ABDD.BDAA.CACAABAB":[2,18,19],"0:1AB...BB...DDA..DAD..BAA..ACBAC":[3,26],"0:0ABAA.BBDCDDDABDDABDABACACACBAB":[4,0,1],"0:0A.AACBBDCDDBABDDDBDABACACAABAB":[3,18,19]},{"0:1.................B....A..C.A..":[1,25],"0:1.................CB...AC.C.AC.":[1,25],"0:1.................CBB..ACBC.ABC":[2,28,29],"0:0.................CBB..ACB..ABC":[1,28,29],"0:1...............BcCBBCBACBCBABC":[3,15,16],"0:1...................B..ABB..ABC":[1,28,29],"0:0...................B...BB..ABC":[1,28,29],"0:0...................B..A.B..ABC":[1,28,29],"0:1...............BC..BCBABBCBABC":[2,15,16],"0:0...............BC...CA...CBABB":[1,26,27],"0:1...............BC...CA..BCBABC":[2,29],"0:1...............BC...CBAB.CBAC.":[1,15,16],"0:0...............BC...CB.B.CBAC.":[1,15,16],"0:0...............BC...CBA..CBAC.":[1,15,16],"0:0...............BC...CBA..CBAB.":[1,15,16],"0:0...............BC..BCB.BBCBABC":[2,15,16],"0:0...............BC..BCBA.BCBABC":[2,15,16],"0:0...............BC...CBABBCBABB":[2,21,22],"0:1...............BcCB.CBAC.CBAC.":[2,15,16],"0:1...............BcB..CBA..CBA..":[2,15,16],"0:0....................B..B.CCAC.":[1,27,28],"0:0...............Bc.B.CBCC.CBAC.":[2,16,21],"0:0..................BB...ABBBABC":[1,27,28],"0:0..................BBBCCABCBABC":[2,20,25],"0:0...............B.CBBCcACBCBABC":[3,22,23],"0:0...................BB..BBCCABC":[2,28,29],"0:0...............Bc.BBCBCCBCBABC":[3,16,21],"0:0...............BcCB.CBACBCBABB":[3,18,23]},{"0:1.............DC...BC...BDB.DDC":[1,24,29],"0:1.............DCCB.BCbC.BDBCDDC":[2,15,16],"0:1...............CB.D.bC.B.BC.B.":[1,15,16],"0:1..........CB.DCAC.BCbAABDBCDDC":[3,15,20],"0:1..........CBaDCAACBCbAABDBCDDC":[3,24,29],"0:1................CAD..ACB.BCAB.":[1,21,22],"0:0................CA...ACB.BCAB.":[1,21,22],"0:0................CA...ACD.BCAB.":[1,21,22],"0:0................CAD..ACB..CAB.":[1,21,22],"0:1...............CBAD.bACB.BCAB.":[2,15,16],"0:0...............CB...bC.B.BC.B.":[1,15,16],"0:0...............CB...bC.D.BC.B.":[1,15,16],"0:0...............CBA..bACB.BCAB.":[2,15,16],"0:0...............CBA..bACD.BCAB.":[2,15,16],"0:0..........CBa.CAACBCbAABDBCDDC":[3,24,29],"0:0..........CBa.CAACDCbAABDBCDDC":[3,24,29]},{"0:1...................B.BBDD.DDBd":[1,23,28],"0:1...............C...BCBBDDDCDBd":[2,25,26],"0:1...............CB.BBCBbDDDCDBd":[3,18,23],"0:1................B....B.BB.DbBd":[1,26],"0:1...............CB...CB.BBDCbBd":[2,25,26],"0:1...................B.B..D.DBBD":[1,26],"0:1...............C...BCB..DDCBBD":[2,25,26],"0:1................B.BB.BbDD.DDBd":[2,18,23],"0:0..................BB.BbDD.BDBd":[1,22,27],"0:0................B.B..BbDB.DDBD":[1,23,28],"0:0...............C....CB...DCB..":[1,25,26],"0:0...............CB.B.CBbDBDCDBD":[2,23,28],"0:1..........CB...AABABCBbDDDCDBd":[4,17,18],"0:0..........CB...AABA.CBbDBDCDBD":[3,17,18],"0:1..........CBBDDAADABCBbDDDCDBd":[4,14,19],"0:1................B....B..B.DBDD":[1,26,27],"0:1................BB...Bb.B.DDBD":[2,27,28],"0:0................BB...Bb...DDBB":[1,22,27],"0:1...............CBB..CBb.BDCDBD":[3,25,26],"0:1...............CB...CB..BDCBDD":[2,25,26],"0:0...............CBB..CBD..DCB..":[1,25,26],"0:0...............CBB..CBb..DCDBB":[2,22,27],"0:1..........CBBD.AADA.CBbDBDCDBD":[3,23,28],"0:0...............CBB..CAD..DCB..":[1,25,26],"0:1..........C....ABB..CAD..DCB..":[2,15],"0:0...............C....CBB..DCB..":[1,25,26],"0:0...............CBBD.CBbDBDCDBD":[2,23,28],"0:0................BBD..BbDB.DDBD":[1,23,28],"0:0..........CBB..AADA.CBbDBDCDBD":[3,17,18],"0:0...........BBD.CADA.CBbDBDCDBD":[2,23,28],"0:0...........BBD..ADA..BbDB.DDBD":[1,23,28],"0:0.............D.CB.B.CBbDBDCDBD":[2,23,28],"0:0.............D..B.B..BbDB.DDBD":[1,23,28],"0:0..........CB.D.AABA.CBbDBDCDBD":[3,17,18],"0:0..........CBBD.AADA.CBbD.DCDBB":[3,17,18],"0:1..............DCBB.BCBb.DDCDBd":[3,25,26],"0:1..............D.BB.B.Bb.D.DDBd":[2,27,28],"0:1..............D.B..B.B..D.DBDd":[1,26,27],"0:0................B..B.B..D.DBDd":[1,26,27],"0:0................B....B....DBDD":[1,26,27],"0:0................B..D.B..B.DBDd":[1,26,27],"0:0................B..D.B..B.DBDD":[1,26,27],"0:1..............D....B..B.D.BB.D":[1,19],"0:1..............D....B.BB.D.BbDB":[2,28,29],"0:0...................D.BB.D.BbDB":[1,28,29],"0:0................BB.B.Bb.D.DDBd":[2,27,28],"0:0................BB...Bb...DDBD":[2,27,28],"0:0................BB.D.Bb.B.DDBd":[2,27,28],"0:0................BB.D.Bb.B.DDBD":[2,27,28],"0:1..............DCB..BCB..DDCBDd":[2,25,26],"0:0...............CB..BCB..DDCBDd":[2,25,26],"0:0...............CB...CB...DCBDD":[2,25,26],"0:0...............CB..DCB..BDCBDd":[2,25,26],"0:0...............CB..DCB..BDCBDD":[2,25,26],"0:0...............CBB.BCBb.DDCDBd":[3,25,26],"0:0...............CBB..CBb..DCDBD":[3,25,26],"0:0...............CBB.DCBb.BDCDBd":[3,25,26],"0:0...............CBB.DCBb.BDCDBD":[3,25,26],"0:0..........CBB.DAADABCBbDDDCDBd":[4,14,19],"0:0..............DCBBDBCBbDDDCDBd":[3,14,19],"0:0...............C....C....DCB..":[1,25,26],"0:0...............C....CBbD.DCDBD":[2,23,28],"0:0.....................BbD..DDBD":[1,23,28],"0:0..............D.BBDB.BbDD.DDBd":[2,14,19],"0:0..........CBBD.AADABCBbDDDCDBd":[4,17,18],"0:0...........BBDDCADABCBbDDDCDBd":[3,14,19],"0:0...........BBDD.ADAB.BbDD.DDBd":[2,14,19],"0:0..........CB.DDAABABCBbDDDCDBd":[4,14,19],"0:0.............DDCB.BBCBbDDDCDBd":[3,14,19],"0:0..............D...DB.BBDD.DDBd":[1,23,28],"0:0..............DC..DBCBBDDDCDBd":[2,25,26],"0:0.............DD.B.BB.BbDD.DDBd":[2,14,19],"0:0...............CBB..CBbD.DCDBD":[2,23,28],"0:0................BB...BbD..DDBD":[1,23,28],"0:0................B....B.D..DBDD":[1,26,27],"0:0...............CB...CB.D.DCBDD":[2,25,26],"0:0..........CBB.DAADDBCBbDDDCDBd":[3,14,19],"0:0..........CBBD.AADA.CBbD.DCDBD":[4,17,18],"0:0................B....B.A..DBDD":[1,26,27],"0:0................BB...BbA..DDBD":[2,27,28],"0:0...............CBB..CBbA.DCDBD":[3,25,26],"0:0...............CB...CB.A.DCBDD":[2,25,26],"0:0..........CBB.DAADDBCBbADDCDBd":[4,14,19],"0:0..........CBBD.AADADCBbDBDCDBd":[4,17,18],"0:0..........CBBD.AADADCBbDBDCDBD":[4,13,18]},{"0:1.........A....d..ADA..DBC..CDa":[1,22,23],"0:1.........A....d.CADA.DCBC.CCDa":[2,21,22],"0:1.........ADCA.dBBCDADDBBCDCCDa":[3,17,22],"0:1.....DCA.AAAC.dBBADADDBBCDCCDa":[4,12,17],"0:1.........ADCA.dAACDADDABCDCCDa":[3,17,22],"0:0.........A....d...DA..DBC..CDa":[1,22,23],"0:0.........A....d.C.DA.DCBC.CCDa":[2,21,22],"0:0.........A....d...DA..DBC..ADa":[1,22,23],"0:0.........A....d.C.DA.DCBC.CADa":[2,21,22],"0:0.........ADC..dBBCDADDBBCDCCDa":[3,17,22],"0:1.....DCDAAAACddBBADADDBBCDCCDa":[4,12,17],"0:1........AA...DD...DA..DBC..CDa":[1,22,23],"0:1........AA...DD.C.DA.DCBC.CCDa":[2,21,22],"0:1........AADC.DDBBCDADDBBCDCCDa":[3,17,22],"0:1.....DC.AAAACDDBBADADDBBCDCCDa":[4,12,17],"0:1........AADC.DDAACDADDABCDCCDa":[3,17,22],"0:0.........A...DD...DA..DBC..CDa":[1,22,23],"0:0........A....DD...DA..DBC..CDa":[1,22,23],"0:0........A....DA...DA..DBC..CDa":[1,22,23],"0:0........A....DA...DD..DBC..CDa":[1,22,23],"0:0........A....DA...DD..DBA..CDa":[1,22,23],"0:0........A....DA...DD..DBA..CDC":[1,22,23],"0:0.........A...DD.C.DA.DCBC.CCDa":[2,21,22],"0:0........A....DD.C.DA.DCBC.CCDa":[2,21,22],"0:0........A....DA.C.DA.DCBC.CCDa":[2,21,22],"0:0........A....DA.C.DD.DCBC.CCDa":[2,21,22],"0:0........A....DA.C.DD.DCBA.CCDa":[2,21,22],"0:0........A....DA.C.DD.DCBA.CCDC":[2,21,22],"0:0.........ADC.DDBBCDADDBBCDCCDa":[3,17,22],"0:0........A.DC.DDBBCDADDBBCDCCDa":[3,17,22],"0:0........A.DC.DABBCDADDBBCDCCDa":[3,17,22],"0:0........A.DC.DABBCDDDDBBCDCCDa":[3,17,22],"0:0........A.DC.DABBCDDDDBBADCCDa":[3,17,22],"0:0........A.DC.DABBCDDDDBBADCCDC":[3,17,22],"0:0.........ADC.DDAACDADDABCDCCDa":[3,17,22],"0:0........A.DC.DDAACDADDABCDCCDa":[3,17,22],"0:0........A.DC.DAAACDADDABCDCCDa":[3,17,22],"0:0........A.DC.DAAACDDDDABCDCCDa":[3,17,22],"0:0........A.DC.DAAACDDDDABADCCDa":[3,17,22],"0:0........A.DC.DAAACDDDDABADCCDC":[3,17,22],"0:0.....DCD.AAACddBBADADDBBCDCCDa":[4,12,17],"0:0.....DCDA.AACddBBADADDBBCDCCDa":[4,12,17]},{"0:1..........A...DB..ACA..CCB..CB":[1,18,19],"0:1..........A....B..A.A..C.B..BD":[1,29],"0:0..............DB..ACA..CCB..CB":[1,18,19],"0:0..........A....B..ACA..CCB..CB":[1,18,19],"0:0..............DA..ACA..CCB..CB":[1,18,19],"0:0..............DA..ACB..CCB..CB":[1,18,19],"0:0..............DA..ACB..CCA..CB":[1,18,19],"0:1..........A...DB.BACA.BCCB.CBB":[2,27,28],"0:0..............DB.BACA.BCCB.CBB":[2,27,28],"0:0..........A....B.BACA.BCCB.CBB":[2,27,28],"0:0..............DA.BACA.BCCB.CBB":[2,27,28],"0:0..............DA.BACB.BCCB.CBB":[2,27,28],"0:0..............DA.BACB.BCCA.CBB":[2,27,28],"0:1..........AABADCBBCCACCBCBCAAB":[3,15,16],"0:1..........AA.ADCB.CCAC.CCBCAAB":[2,15,16],"0:0...........A.ADCB.CCAC.CCBCAAB":[2,15,16],"0:0..........AA.A.CB.CCAC.CCBCAAB":[2,15,16],"0:0..........AA.A.CB.D.AC.C.BCAA.":[1,15,16],"0:0..........AA.A.CB.CDAC.CCBCAAC":[2,18,19],"0:0...........ABADCBBCCACCBCBCAAB":[3,15,16],"0:0..........AABA.CBBCCACCBCBCAAB":[3,15,16],"0:0..........A....B.BA.A.BD.B.CB.":[1,27,28],"0:0..........AABA.CBBD.ACCB.BCAA.":[2,15,16],"0:0..........AABA.CBBCDACCBCBCAAC":[3,18,19]},{"0:0..............CB..ADC.CADC.BCA":[1,28,29],"0:1.............ACB..ADC.CDDC.BCA":[2,23],"0:0..............CB..ADC.CADC.BDA":[1,28,29],"0:1...........D.ACcDCADBCCDDCDBCA":[2,23,28],"0:0..............CC..ADB.CADC.BCA":[1,28,29],"0:1.............ACC..ADB.CDDC.BCA":[2,23],"0:0..............CC..ADB.CADC.BDA":[1,28,29],"0:0..............C...ADc.CADB.BCA":[1,28,29],"0:1.............AC...ADc.CDDB.BCA":[2,23],"0:0..............C...ADc.CADB.BDA":[1,28,29],"0:1..............C...ADc..ADB..DA":[1,28,29],"0:1.............ACc.CADB.CDDCCBCA":[2,22,27],"0:0..............C...ADc..ADB.CDA":[1,28,29],"0:1..............Cc..ADB.CADC.BDA":[1,28,29],"0:0...............c..ADB.CADC.BDA":[1,28,29],"0:0..............C...ADB.CADC.BDA":[1,28,29],"0:0...............c..ACB.CADC.BDA":[1,28,29],"0:0..............C...ADc.CADC.BDA":[1,28,29],"0:0..............Cc..ADB..ADC.BDA":[1,28,29],"0:0..............Cc..ADB..ADC.CDA":[1,28,29],"0:0...........D.A.cDCADBCCDDCDBCA":[2,23,28],"0:0...........D.AC.DCADBCCDDCDBCA":[2,23,28],"0:0...........D.ACcD.ADBCCDDCDBCA":[2,23,28],"0:0...........D.A.cDCACBCCDDCDBCA":[2,23,28],"0:0...........D..CcDCADBCCADCDBCA":[2,15,20],"0:0...........D..CcDC.DBCC.DCDB.C":[1,15,20],"0:0...........D.ACcD.ADBCCDDCDCCA":[2,21,26],"0:0...........D..CcDCADBCCADCDBDA":[2,15,20],"0:0...........D...cDC..BCC..CDB.C":[1,15,20],"0:1..........cDDACDdCADBCCDDCDBCA":[3,12,17],"0:1...............c...CD.C.DBDB.C":[1,26],"0:1...............c..ACD.CADBDBCA":[2,28,29],"0:0...............c..ACD.CADB.BCA":[1,28,29],"0:1.............ACc.DADD.CDDBDBCA":[3,17,22],"0:0.............ACc.DADD.CDDB.BCA":[2,17,22],"0:1...............c....D....BD..C":[1,26],"0:1..............Cc..ADD..ADBD.DA":[2,28,29],"0:0..............Cc..ADD..ADB..DA":[1,28,29],"0:1..........c.DACD.CADBDCDDCCBCA":[2,27],"0:0..........c.DACD.CADB.CDDCCBCA":[2,22,27],"0:0..............Cc..ADD.DADB.CDA":[1,28,29],"0:0..........c...CD..ADB..ADC..BA":[1,28,29],"0:0..........c..ACD..ADB..DDCDDBA":[2,23,28],"0:1..........cD.ACDd.ADBC.DDCDDBA":[3,21],"0:0...........DDACDdCADBCCDDCDBCA":[3,12,17],"0:0..........cDDA.DdCADBCCDDCDBCA":[3,12,17],"0:0..............C...ADc..ADB..DA":[1,28,29],"0:0.............ACc..ADB.CDDCCBCA":[2,22,27],"0:0..........cDDA.DdCACBCCDDCDBCA":[3,12,17],"0:0..........c.DACD.CADB.CDDCDBCA":[3,27,28],"0:0..........cDD.CDdCADBCCADCDBCA":[3,12,17],"0:0..........cDD.CDdC.DBCC.DCDB.C":[2,12,17],"0:0..........c....D..ACB..ADC.BCA":[1,28,29],"0:0..........c.D..DDCACBCDADCCBCA":[2,16,17],"0:0..........c.D..DDC.CBCD.DCCB.C":[1,16,17],"0:0..........c.DACDDCADBdCDDCCBCA":[3,21,22],"0:0..............CcD.ADBD.ADDCCDA":[2,25,26],"0:0...............cD...BD...DCC.C":[1,25,26],"0:0..........cDD.CDdCADBCCADCDBDA":[3,12,17],"0:0..........cDD..DdC..BCC..CDB.C":[2,12,17]},{"0:1................D.CD.C.AC.A.AC":[1,18,19],"0:0..................CD.C.AC.A.AC":[1,18,19],"0:0..................CD.D.AC.A.AC":[1,18,19],"0:0..................CD.D.AC.C.AC":[1,18,19],"0:1................DCDD.CDAC.ADAC":[2,17,18],"0:0.................CDD.CDAC.ADAC":[2,17,18],"0:0.................CDD.DDAC.ADAC":[2,17,18],"0:0.................CDD.DDAC.CDAC":[2,17,18],"0:1..........ADCDDBCDACAADACA2BDA":[3,10,15],"0:1..........AD.CDBC.ACAA.ACA2BDA":[2,10,15],"0:1..........AD.D.BC.A.AA.A.A2BDA":[1,10,15],"0:1..........AD...BC...AA...A2BDD":[1,10,15],"0:0..........A..D.BC.A.AA.A.A2BDA":[1,10,15],"0:0..........AD...BC.A.AA.A.A2BDA":[1,10,15],"0:0..........A..D.BD.A.AA.A.A2BDA":[1,10,15],"0:0..........AD...BC.D.AA.A.A2BDA":[1,10,15],"0:0..........A..D.BD.A.AC.A.A2BDA":[1,10,15],"0:0..........AD...BC.D.AA.A.A2BAA":[1,10,15],"0:0..........AD.D.BC.A.AA.A.A2BD.":[1,10,15],"0:1..........AD..DBC..CAA..CA2BCD":[1,10,15],"0:0..........A...DBC..CAA..CA2BCD":[1,10,15],"0:0..........AD...BC..CAA..CA2BCD":[1,10,15],"0:0..........A...DBD..CAA..CA2BCD":[1,10,15],"0:0..........AD...BC..DAA..CA2BCD":[1,10,15],"0:0..........A...DBD..CAC..CA2BCD":[1,10,15],"0:0..........AD..DBC..CAA..CA2B.D":[1,10,15],"0:0..........AD...BC..DAA..CA2BCC":[1,10,15],"0:0..........A..CDBC.ACAA.ACA2BDA":[2,10,15],"0:0..........AD..DBC.ACAA.ACA2BDA":[2,28,29],"0:0..........AD.C.BC.ACAA.ACA2BDA":[2,28,29],"0:0..........A..CDBD.ACAA.ACA2BDA":[2,10,15],"0:0..........AD.C.BC.ADAA.ACA2BDA":[2,28,29],"0:0..........A..CDBD.ACAC.ACA2BDA":[2,10,15],"0:1................C..C.A..CB2..D":[1,25],"0:1................C.AC.A.ACB2.DA":[2,28,29],"0:0................C.AC.A.AC.2.DA":[1,28,29],"0:1..........A....BC.ACAA.ACA2.DA":[2,28,29],"0:1..........A....BC..CAA..CA2..D":[1,15],"0:0...............AC..CBA..CA2..D":[1,20,21],"0:0................C.AC.B.AC.2.DA":[1,28,29],"0:0...............AC.ACBA.ACA2.DA":[2,20,21],"0:1...........D..D.C..C.A..CB2CDB":[1,26],"0:1...........D.DD.C.AC.A.ACB2CBA":[2,28,29],"0:1..........AD.DDBC.ACAA.ACA2CBA":[3,10,15],"0:1..........AD..DBC..CAA..CA2CDB":[2,10,15],"0:1................DC.D.CD.C.AD.C":[1,16,17],"0:0................DC...CD.C.AD.C":[1,16,17],"0:0................DC...CD.D.AD.C":[1,16,17],"0:1..........ADC.DBCD.CAAD.CA2BDD":[2,10,15],"0:1..........AC..DBC..CAA..CA2BDD":[1,10,15],"0:0..........A...DBC..CAA..CA2BDD":[1,10,15],"0:0..........AC...BC..CAA..CA2BDD":[1,10,15],"0:0..........AC...BC..DAA..CA2BDD":[1,10,15],"0:0..........A...DBC..CAC..CA2BDD":[1,10,15],"0:0..........AC..DBC..CAA..CA2B.D":[1,10,15],"0:0..........AC...BC..DAA..CA2BDC":[1,10,15],"0:1...........D..D.C..C.A..CB2CBD":[1,27,28],"0:1..........AD..DBC..CAA..CA2CBD":[2,10,15],"0:0..........ADC..BCD.CAAD.CA2BDD":[2,10,15],"0:0..........ADC..BCD.DAAD.CA2BDD":[2,10,15],"0:0................DC.D.CD.C.AD.C":[1,16,17],"0:0..........ADC.DBCD.CAAD.CA2B.D":[2,10,15],"0:0..........ADC..BCD.DAAD.CA2BDC":[2,10,15],"0:0..........A.CDDBCDACAADACA2BDA":[3,10,15],"0:0..........AC..DBC.ACAA.ACA2BDA":[2,28,29],"0:0..........ADC.DBCDACAADACA2BDA":[3,11,12],"0:0..........AC.D.BC.ACAA.ACA2BDA":[2,28,29],"0:0..........ADCD.BCDACAADACA2BDA":[3,11,12],"0:0...........DCDD.CDAC.ADAC.2BDA":[2,11,12],"0:0..........A.CDDBDDACAADACA2BDA":[3,10,15],"0:0..........AC.D.BC.ADAA.ACA2BDA":[2,28,29],"0:0..........ADCD.BCDADAADACA2BDA":[3,11,12],"0:0...........DCDDACDACBADACA2BDA":[3,11,12],"0:0...........DCDD.CDAC.BDAC.2BDA":[2,11,12],"0:0..........A.CDDBDDACACDACA2BDA":[3,10,15]},{"0:1......B....1.A..C.B..ABB.ABAA.":[1,21,26],"0:1......B...D1.A.AC.B.DABB.DBAA.":[2,10,15],"0:1..........D....AB...D1.A.DC.B.":[1,15],"0:0......B....1.A..C.B..ABB..BAA.":[1,21,26],"0:1.....DB...A1.A.CACB.DcBB.DBAA.":[3,16,21],"0:0......B...D1.A.CACB.DcBB.DBAA.":[2,16,21],"0:0...........B....C.B..ABB..BAA.":[1,21,26],"0:0..........DB...CACB.DcBB.DBAA.":[2,16,21],"0:1.....DB.A.A1CBCCABBCDcADDDBDAC":[4,22,27],"0:0......B.A.D1CBCCABBCDcADDDBDAC":[3,22,27],"0:1.....DBCACA1BBCCADBDDcAdDDBDAC":[4,22,27],"0:0...........1.A..C.B..ABB.ABAA.":[1,21,26],"0:0...........B....C.B..ABB.ABAA.":[1,21,26],"0:0......B....1....C.B..ABB.ABAA.":[1,21,26],"0:0...........B.A..1.B..ABB.ABAA.":[1,21,26],"0:0......B....1....C.A..ABB.ABAA.":[1,21,26],"0:0......B....1.A..C.B..A.B.ABAA.":[1,21,26],"0:0......B....1....C.A..ABB.ABAB.":[1,21,26],"0:1................B....1.A.AC.B.":[1,25],"0:0..........D1.A.AC.B.DABB.DBAA.":[2,10,15],"0:0......B...D1...AC.B.DABB.DBAA.":[2,10,15],"0:0..........DB.A.A1.B.DABB.DBAA.":[2,10,15],"0:0......B...D1...AC.A.DABB.DBAA.":[2,10,15],"0:0......B...D1.A.AC.B.DA.B.DBAA.":[2,10,15],"0:0......B...D1...AC.A.DABB.DBAB.":[2,10,15],"0:0..........DB...A1...DC.A.DAAB.":[1,10,15],"0:0..........D....CB...D1.A.DcCB.":[1,10,15],"0:1.....D....A....CB...D1.A.DcCB.":[2,10],"0:1.....D....AB...C1.A.DACB.DcAA.":[3,21,26],"0:0...........B....1.A..ACB.CcAA.":[1,21,26],"0:0..........DB...C1.A.DACB.DcAA.":[2,10,15],"0:0.....D....A1.A.CACB.DcBB.DBAA.":[3,16,21],"0:0......B....1.A..ACB..cBB.CBAA.":[2,21,26],"0:0................B....ACB.CcAA.":[1,21,26],"0:0...........B....ACB..cBB.CBAA.":[2,21,26],"0:0..........D....CB...DACB.DcAA.":[2,10,15],"0:0..........D....C....DB...DcCB.":[1,10,15],"0:0.....DB...A1...CACB.DcBB.DBAA.":[3,16,21],"0:0...........B.A..C.B..1BB.ABAA.":[1,21,26],"0:0..........DB.A.AC.B.D1BB.DBAA.":[2,10,15],"0:0.....D....AB.A.C1CB.DcBB.DBAA.":[3,16,21],"0:0.....DB...A1...CACA.DcBB.DBAA.":[3,16,21],"0:0.....DB...A1...CACA.DcBB.DBAB.":[3,16,21],"0:0.....D.CACA1BBCCADBDDcAdDDBDAC":[4,22,27],"0:0.....DBC.CA1BBCCADBDDcAdDDBDAC":[4,22,27],"0:0......BCAC.1BBC.ADBD.cAdDCBDAC":[3,22,27],"0:0......BCACD1BBCCADBDDcAdDDBDAC":[3,22,27],"0:0.....DBC.CA1BACCADBDDcAdDDBDAC":[4,22,27]},{"0:1................CABB.BACB.CBBA":[1,28,29],"0:0.................ABB.BACB.CBBA":[1,28,29],"0:0................C.BB.BACB.CBBA":[1,28,29],"0:0................CA.B.BACB.CBBA":[1,28,29],"0:0.................ABB.CACB.CBBA":[1,28,29],"0:0................CA.B.BABB.CBBA":[1,28,29],"0:0................C.BB.BACB.CABA":[1,28,29],"0:1...............ACABBBAACBACBBA":[2,20,21],"0:1...............ACAB.BAAC.ACBA.":[1,20,21],"0:0................CAB.BAAC.ACBA.":[1,27,28],"0:0...............A.AB.BAAC.ACBA.":[1,20,21],"0:0...............AC.B.BAAC.ACBA.":[1,20,21],"0:0...............ACA..BAAC.ACBA.":[1,20,21],"0:0...............A.AB.BCAC.ACBA.":[1,27,28],"0:0...............ACA..BAAB.ACBA.":[1,20,21],"0:0...............A.AB.BCAC.AABA.":[1,22,27],"0:0...............AC.B.BAAC.ACAA.":[1,20,21],"0:0...............ACA..BAAB.ACBC.":[1,20,21],"0:0................CABBBAACBACBBA":[2,28,29],"0:0...............A.ABBBAACBACBBA":[2,20,21],"0:0...............AC.BBBAACBACBBA":[2,20,21],"0:0...............ACA.BBAACBACBBA":[2,20,21],"0:0...............A.ABBBCACBACBBA":[2,28,29],"0:0...............ACA.BBAABBACBBA":[2,20,21],"0:0...............A..BBBC.CBAB.BA":[1,28,29],"0:0...............A.ABBBCACBAABBA":[2,26,27],"0:0...............AC.BBBAACBACABA":[2,20,21]},{"1:1................D.C..B.C.BB.A.":[1,25],"1:1................D.CB.B.CBBB.BA":[2,28,29],"1:0................D.CB.B.CB.B.BA":[1,28,29],"1:1...........DCCB.BACB.ADAABBCBA":[3,17,22],"1:0...........DCCB.BACB.ADAA.BCBA":[2,17,22],"1:1..........BDCCBBAACBAADAAABCBA":[3,17,22],"1:1................D.CB.A.CB.A.BA":[1,28,29],"1:0..................CB.A.CB.A.BA":[1,28,29],"1:0................D..B.A.CB.A.BA":[1,28,29],"1:0..................CB.D.CB.A.BA":[1,28,29],"1:1...............BD.CBBA.CBAB.BA":[2,25,26],"1:1...............BD.C.BA.C.AB.A.":[1,25,26],"1:0...............B..C.BA.C.AB.A.":[1,25,26],"1:0...............BD...BA.C.AB.A.":[1,25,26],"1:0...............B..C.BD.C.AB.A.":[1,25,26],"1:0...............BD...BA.C.AB.C.":[1,25,26],"1:0...............B..CBBA.CBAB.BA":[2,25,26],"1:0...............BD..BBA.CBAB.BA":[2,25,26],"1:0...............B..CBBD.CBAB.BA":[2,25,26],"1:0...........DCCBBAACBAADAAABCBA":[3,15,16],"1:0..........B.CCBBAACBAADAAABCBA":[3,17,22],"1:0................D.CB.A.CB.A.BA":[1,28,29],"1:0...............BD.CBBA.CBAB.BA":[2,25,26],"1:0...............BD.C.BA.C.AB.A.":[1,25,26],"1:0..........BD.CBBAACBAADAAABCBA":[3,17,22],"1:0..........BDC.BBAACBAADAAABCBA":[3,17,22],"1:0..........B.CCBBDACBAADAAABCBA":[3,17,22],"1:0...........DCCBBAACBBADAAABCBA":[3,17,22],"1:0..........BDCC.BAACBAADABABCBA":[3,17,22],"1:0..........BDCC.BAAC.AADA.ABCA.":[2,17,22]},{"0:1..........B...ACA..BBA..CAD..A":[1,25,26],"0:0..............ACA..BBA..CAD..A":[1,25,26],"0:0..........B....CA..BBA..CAD..A":[1,25,26],"0:0..............ABA..BBA..CAD..A":[1,25,26],"0:0..........B....CA..ABA..CAD..A":[1,25,26],"0:0..............ABA..BCA..CAD..A":[1,25,26],"0:0..........B....CA..ABA..BAD..A":[1,25,26],"0:0..........B....CA..ABA..BAD..C":[1,25,26],"0:1..........BA..ACA..BBD..CACCAC":[2,28,29],"0:0...........A..ACA..BBD..CACCAC":[2,28,29],"0:0..........BA...CA..BBD..CACCAC":[2,28,29],"0:0...........A..ABA..BBD..CACCAC":[2,28,29],"0:0..........BA...CA..ABD..CACCAC":[2,28,29],"0:0...........A..ABA..BCD..CACCAC":[2,28,29],"0:0..........BA...CA..ABD..BACCAC":[2,28,29],"0:1..........BACDACACDBBDDCCACcAC":[3,22,23],"0:1..........B....C...AB...BD.D.C":[1,27],"0:1..........B....CA..ABA..BADD.C":[2,25,26],"0:1..........B.C..CAC.ABAD.BADC.C":[2,25,26],"0:1..........B.C..C.C.AB.D.BD.C.C":[1,22],"0:0..........B...AC.CDBB.CDCD.DCA":[1,27,28],"0:1..........B.C.AC.CDBB.DDCD.CCA":[2,27],"0:1..........B.C.ACACDBBADDCADCCA":[3,25,26],"0:0..........B...ACACDBBACDCADDCA":[2,25,26],"0:0..........B...ACA..BBA..CAD..A":[1,25,26],"0:0...........ACDACACDBBDDCCACcAC":[3,22,23],"0:0..........BA..ACA..BBD..CACCAC":[2,28,29],"0:0..........BA.DACACDBBDDCCACcAC":[3,22,23],"0:0..........BACD.CACDBBDDCCACcAC":[3,22,23],"0:0...........ACDABACDBBDDCCACcAC":[3,22,23],"0:0..........BACD.CACDABDDCCACcAC":[3,22,23],"0:0...........ACDABACDBCDDCCACcAC":[3,22,23],"0:0..........BACD.CACDABDDCBACcAC":[3,22,23]},{"1:1...................A..D.D.DADD":[1,22,27],"1:0......................D.D.DADD":[1,22,27],"1:0......................D.A.DADD":[1,22,27],"1:1........A....CA..DCD..AAC.DADD":[2,23,24],"1:0........A....C...DCD..AAC.DADD":[2,23,24],"1:0........A....C...DCA..AAC.DADD":[2,23,24],"1:0..............A....D..DAA.DADD":[1,22,27],"1:0........A....CA...CD..DAC.DADD":[2,23,24],"1:1........AAADDCDD2BcBAABACABADD":[3,21,22],"1:0...................A..D.D.DADD":[1,22,27],"1:0.........AADD.DD2B.BAABAAABADD":[2,21,22],"1:1.........AADD.DD2BABAABCAABADD":[3,23],"1:0........A.ADDCDD2BcBAABACABADD":[3,21,22],"1:0........A.ADDCAD2BcBAABACABADD":[3,21,22],"1:0........A....CA..DCD..AAC.DADD":[2,23,24],"1:0........AA.DDCD.2BcB.ABAC.BADD":[3,21,22],"1:0........A.ADDCAD2BcDAABACABADD":[3,21,22],"1:1.....ADDAAD2BCDAABcBACAACCBCDD":[4,21,26],"1:0...........D....A..D.C..BCBCCD":[1,21,26],"1:1...........D....A..D.C.CBCBCDD":[2,28],"1:1.....AD...D2D.AAAB.DACBCBCBCDD":[3,11,12],"1:0.....AD...D2D.AAAB.DACB.BCBCCD":[2,11,12],"1:1.....ADD.AD2B.DAABABACACACBCDD":[3,28],"1:0......DD.AA2B.DDABABACACAABCDD":[3,22,27],"1:0.....ADDA.D2BCDAABcBACAACCBCDD":[4,21,26],"1:0......DDAA.2BCD.ABcB.CAACCBCDD":[4,21,26],"1:0.....ADDA.D2BCAAABcBACAACCBCDD":[4,21,26],"1:0.....ADDA.D2BCAAABcDACAACCBCDD":[4,21,26],"1:0......DDAAA2BCDDABcBACAACABCDD":[4,23,24]}];
+if(typeof module!=='undefined')module.exports=TideHints;
+
 'use strict';
 (()=>{
+let number=0,level,board,historySteps=[],anim=null,hinted=[],message='',muted=false,buttons=[],finished=false;
+const remaining=()=>level.moves-historySteps.length;
+const {$,g,dialog,navy,white,gold,box,oval,path,line,gradient,label,local,shine,ball,backdrop,pulley,rope,seal,skins,tile,cx,clamp,tone,button,topBar}=createBayView(()=>muted);
+
 const T=Tide,ls=TideLevels, row=i=>Math.floor(i/5), X=i=>cx(i%5),Y=i=>238+row(i)*48;
 const ballY=(b,c)=>238+48*(6-T.height(b,c))-37;
 const mix=(a,b,f)=>a+(b-a)*f, smooth=x=>x*x*(3-2*x);
-const key='seal.tide.v1';
-let saved={best:Array(ls.length).fill(0),current:0,silent:false};
-try{
-  const data=JSON.parse(localStorage.getItem(key));
-  if(Array.isArray(data?.best)){
-    saved.best=saved.best.map((_,i)=>[1,2,3].includes(data.best[i])?data.best[i]:0);
-    saved.current=Number.isInteger(data.current)&&ls[data.current]?data.current:0;
-    if(data.best.length===8&&saved.best[7])saved.current=8;
-    saved.silent=data.silent===true;
-  }
-}catch{}
+const S=TideState,animals=['海豹','企鹅'],colors=['#ff994c','#4bebe0'];
+let side=0,storageOK=true,raw=null;
+function offline(e){
+  if(storageOK)console.warn('浏览器未允许存档，成绩仅本局有效',e.name);
+  storageOK=false;
+}
+try{raw=localStorage.getItem(S.key)}catch(e){offline(e)}
+const saved=S.restore(raw,ls.length);
 muted=saved.silent;
-function save(){try{localStorage.setItem(key,JSON.stringify(saved))}catch{}}
+function save(){
+  if(storageOK)try{localStorage.setItem(S.key,JSON.stringify(saved))}catch(e){offline(e)}
+}
+function summary(b){
+  return T.loads(level,b,side).map((n,i)=>animals[i]+n+'/'+level.targets[i]).join(' · ');
+}
+const canRoute=()=>level.switchable&&T.height(board,2)>0;
 let hammer=false,armed=false,drag=null,selected=-1,usedHint=false,combo=0,basket=[];
-const unit=()=>level.pearls.length?' 点':' 颗';
+const unit=()=>level.targets||level.pearls.length?' 点':' 颗';
 const special=k=>T.ice(k)?'薄冰':T.buoy(k)?'浮标':'';
-const stages=['冰湾救援','极光航线'];
+const stages=['冰湾救援','极光航线','双舟港'];
 function say(s){
   message=s;
-  $('#status').textContent=level.name+'，剩余'+remaining()+'步，入篮'+T.count(level,board)+unit()+'。'+s;
+  $('#status').textContent=level.name+'，剩余'+remaining()+'步，'+(level.targets?summary(board):'入篮'+T.count(level,board)+unit())+'。'+s;
 }
 function resetInput(){drag=null;selected=-1;armed=false;hinted=[]}
 function sync(){
@@ -30,6 +295,9 @@ function sync(){
     el.disabled=!!anim||finished||board[i]==='.';
     if(board[i]!=='.')el.setAttribute('aria-label',(row(i)+1)+'行'+(i%5+1)+'列 '+special(board[i])+skins[T.color(board[i])][3]);
   });
+  gate.hidden=!level.targets;
+  gate.disabled=!!anim||finished||!canRoute();
+  gate.setAttribute('aria-label','中列分给'+animals[side]+(canRoute()?'，点击切换':'，已固定'));
   tool.setAttribute('aria-label',level.hammer?(armed?'取消破冰锤':hammer?'破冰锤':'破冰锤已用'):'玩法');
   tool.setAttribute('aria-pressed',String(armed));
   undo.disabled=!!anim||finished||!historySteps.length;
@@ -37,27 +305,33 @@ function sync(){
   audioButton.setAttribute('aria-label',muted?'开启声音':'关闭声音');
 }
 function load(n){
-  number=n;level=ls[n];board=level.board;hammer=level.hammer;
-  document.body.classList.toggle('night',number>=8);
+  number=n;level=ls[n];board=level.board;hammer=level.hammer;side=level.start;
+  document.body.classList.toggle('night',number>=8&&!level.targets);
+  document.body.classList.toggle('dawn',!!level.targets);
   historySteps=[];anim=null;finished=false;usedHint=false;combo=0;basket=[];
   resetInput();saved.current=n;save();
-  if(!n)hinted=T.solve(level,board,false,level.par)[0];
+  if(!n)hinted=[17,18];
   if(n===8)hinted=[16,15];
+  if(n===16)hinted=[20,21];
   say(level.tip);sync();
 }
 function rewind(){
   if(anim||!historySteps.length)return;
-  ({board,hammer,combo,basket}=historySteps.pop());finished=false;resetInput();say('已撤回 · 棋盘、步数和工具已恢复');sync();
+  ({board,hammer,combo,basket,side}=historySteps.pop());finished=false;resetInput();say('已撤回 · 棋盘、步数和工具已恢复');sync();
 }
 function advise(){
   if(anim||finished)return;
   resetInput();
-  const plan=T.solve(level,board,hammer,remaining());
+  const plan=S.hint(T,TideHints[number],level,board,hammer,remaining(),side);
   if(!plan){
-    say('剩余步数内无法获救，请撤回换条路');sync();return;
+    say('这条路无法获救，请撤回换条路');sync();return;
   }
-  usedHint=true;hinted=plan[0];armed=hinted.length===1;
-  say(armed?'点金框里的方块，用破冰锤开路':'沿箭头交换，之后还需 '+(plan.length-1)+' 步');sync();
+  usedHint=true;
+  if(plan.side!==side){
+    say('先点分流板，把中列转向'+animals[plan.side]+'，再点提示');sync();return;
+  }
+  hinted=plan.action;armed=hinted.length===1;
+  say(armed?'点金框里的方块，用破冰锤开路':'沿箭头交换，之后还需 '+(plan.steps-1)+' 步');sync();
 }
 function choose(i){
   if(finished||anim||board[i]==='.')return;
@@ -75,7 +349,7 @@ function perform(action,offset=0){
     if(T.near(i,j)&&board[i]!=='.'&&board[j]!=='.')anim={reject:true,action,offset,start:performance.now(),duration:.26};
     say('要横竖连成至少 3 块同色 · 不扣步');tone(227,131);sync();return;
   }
-  historySteps.push({board,hammer,combo,basket});
+  historySteps.push({board,hammer,combo,basket,side});
   const smash=action.length===1;
   let time=smash?.2:.15;
   let cargoOrder=basket;
@@ -103,7 +377,7 @@ function openPanel(header,title,text,actions,won=false){
 function help(){
   openPanel('冰湾三消 · 救援手册','清空整列，拉起海豹','', [['继续救援',()=>{}],['选择关卡',()=>map()]]);
   const p=document.createElement('div');p.className='intro';
-  for(const str of ['滑动或先后点相邻方块。横竖三连消除，四连穿列，五连或交叉清十字。','05 起每局一锤，花一步直接敲掉一块，包括冰罩。','09 起雪花块首次被消只碎冰。13 起粉色珍珠值 2 点，金球值 1 点。','15 起金色双箭头浮标被消或被锤，横扫所在行，也能震碎薄冰。','通关一星，不看提示二星，再用 '+level.par+' 步以内通关得三星。撤回不扣星。']){
+  for(const str of level.targets?['左两列进橙篮救海豹，右两列进青篮救企鹅，两边分别达标。','第 18 关起，点棋盘下方的分流板，切换中列去向。改道不花步数。','中列落球后不能改道，撤回到落球前可以重选。金球 1 点，粉珠 2 点。','滑动或点两块交换，锤子花一步。不用提示，在 '+level.par+' 步内获救可得三星。']:['滑动或先后点相邻方块。横竖三连消除，四连穿列，五连或交叉清十字。','05 起每局一锤，花一步直接敲掉一块，包括冰罩。','09 起雪花块首次被消只碎冰。13 起粉色珍珠值 2 点，金球值 1 点。','15 起金色双箭头浮标被消或被锤，横扫所在行，也能震碎薄冰。','通关一星，不看提示二星，再用 '+level.par+' 步以内通关得三星。撤回不扣星。']){
     const item=document.createElement('p');item.textContent=str;p.appendChild(item);
   }
   dialog.insertBefore(p,dialog.querySelector('button'));
@@ -112,13 +386,14 @@ function map(chapter=Math.floor(number/8)){
   openPanel('已获 '+saved.best.reduce((a,b)=>a+b,0)+' / '+ls.length*3+' 星','选择航站','',[['返回本关',()=>{}],['玩法说明',help]]);
   const tabs=document.createElement('div');tabs.className='chapters';
   stages.forEach((name,i)=>{
-    const tab=document.createElement('button');tab.textContent=name+' '+(i?'09–16':'01–08');
+    const tab=document.createElement('button');tab.textContent=name+'\n'+['01–08','09–16','17–20'][i];
     tab.setAttribute('aria-pressed',String(chapter===i));
     tab.onclick=()=>{if(chapter!==i){dialog.close();map(i)}};
     tabs.appendChild(tab);
   });
   dialog.insertBefore(tabs,dialog.querySelector('button'));
   const nav=document.createElement('nav');
+  if(!storageOK)dialog.querySelector('b').textContent+=' · 未持久保存';
   ls.forEach((l,i)=>{
     if(Math.floor(i/8)!==chapter)return;
     const el=document.createElement('button');el.textContent=String(i+1).padStart(2,'0')+' · '+l.name;
@@ -133,7 +408,7 @@ function settleTide(){
   const a=anim;anim=null;
   if(a.reject){sync();return}
   board=a.board;hammer=a.hammer;basket=a.basket;
-  const points=T.count(level,board),win=points>=level.goal;
+  const points=T.count(level,board),win=T.won(level,board,side);
   const noMoves=!T.options(board,hammer).next().value;
   if(win||!remaining()||noMoves){
     finished=true;sync();tone(win?540:316,win?1170:138,.38);
@@ -142,16 +417,22 @@ function settleTide(){
       const last=number===ls.length-1;
       saved.best[number]=Math.max(saved.best[number],stars);
       if(!last)saved.current=number+1;save();
-      say('海豹获救！');
-      openPanel(level.name+'　'+'★'.repeat(stars)+'☆'.repeat(3-stars),'小海豹上岸啦！',
-        historySteps.length+' 步 · '+points+unit()+'入篮 · '+(stars===3?'三星救援！':usedHint?'不看提示再来一次吧':'再省一步可拿三星'),
-        [[last?'查看航站与星级':number===7?'第二章 · 极光航线':'下一关 · '+ls[number+1].name,()=>last?mapAfterWin():load(number+1)],['重玩本关',()=>load(number)]],true);
+      say(level.targets?'两位伙伴都上岸啦！':'海豹获救！');
+      openPanel(level.name+'　'+'★'.repeat(stars)+'☆'.repeat(3-stars),level.targets?'双舟救援成功！':'小海豹上岸啦！',
+        (level.targets?summary(board):historySteps.length+' 步 · '+points+unit()+'入篮')+' · '+(stars===3?'三星救援！':usedHint?'不看提示再来一次吧':'再省一步可拿三星'),
+        [[last?'查看航站与星级':number===7?'第二章 · 极光航线':number===15?'第三章 · 双舟港':'下一关 · '+ls[number+1].name,()=>last?mapAfterWin():load(number+1)],['重玩本关',()=>load(number)]],true);
     }else{
-      say('还差 '+(level.goal-points)+unit());
-      openPanel(level.name+' · '+points+' / '+level.goal,noMoves?'没有可交换的方块了':'绞盘停住了',
+      say(level.targets?summary(board):'还差 '+(level.goal-points)+unit());
+      openPanel(level.targets?level.name:level.name+' · '+points+' / '+level.goal,noMoves?'没有可交换的方块了':'绞盘停住了',
         message+'。'+level.clue,[['撤回上一步',rewind],['重新挑战',()=>load(number)]]);
     }
     return;
+  }
+  if(level.targets){
+    const locked=level.switchable&&!T.height(board,2);
+    const routeLost=locked&&level.targets.some((goal,i)=>goal>level.balls.reduce((v,_,c)=>v+(T.lane(c,side)===i?T.weight(level,c):0),0));
+    say(routeLost?'中列送错了，撤回到放球前重新分流':summary(board)+(locked?' · 中列已入篮':''));
+    sync();return;
   }
   const gain=points-a.rounds[0].from;
   const feedback=a.rounds.some(r=>r.waves.length)?'浮标横扫':a.rounds.some(r=>r.cracked.length)?'薄冰碎了，里面的方块还在':'清空整列才能入篮';
@@ -191,6 +472,11 @@ for(let i=0;i<30;i++){
   b.onpointercancel=b.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
   buttons.push(b);
 }
+const gate=button(146,516,252,48,'切换中列',()=>{
+  if(!canRoute()||anim||finished)return;
+  resetInput();side=1-side;tone(380,670);
+  say('中列 '+T.weight(level,2)+' 点给'+animals[side]+' · 切换不扣步');sync();
+});
 const menu=button(160,7,143,48,'选择关卡',()=>map());
 const audioButton=button(309,8,46,47,'关闭声音',()=>{muted=!muted;saved.silent=muted;save();tone(490,670);sync()});
 const restart=button(359,8,47,47,'重玩本关',()=>load(number));
@@ -244,9 +530,9 @@ function tank(t,b,run){
     for(let r=0;r<6;r++)path('M'+(cx(c)-6)+' '+(236+r*48)+'l6 6 6 -6',null,done?'#a3ffcc':'#a3e8fa4a',3);
   }
   for(const x of [151,395])oval(x,170,3,3,'#d6fcff');
-  path('M153 519L185 540H359L391 519Z','#d3ffff8f','#114f69',2);
+  if(!level.targets)path('M153 519L185 540H359L391 519Z','#d3ffff8f','#114f69',2);
   const top=Math.min(...level.balls.map((n,c)=>ballY(b,c)-26*(n-1)));
-  if(!run&&!anim&&top>=264){
+  if(!run&&!anim&&top>=264&&!level.targets){
     const intro=number===0&&!historySteps.length;
     const heading=number>=8?(level.pearls.length?'珍珠 2 点 · 金球 1 点':'薄冰 · 首次消除只碎冰'):intro?'滑动方块 · 同色三连':number===1&&!historySteps.length?'下落也能触发连消':number===2&&!historySteps.length?'四连 · 打穿一列':number===3&&!historySteps.length?'交叉消除 · 十字清场':'救援目标';
     box(157,175,230,74,14,'#082e4bd9','#75cfe278',1.5);
@@ -325,6 +611,121 @@ function drawBoard(t,b,pair,f,r,u){
   }else if(hinted.length===2)arrow(...hinted,t);
   else if(hinted.length===1)drawTool(X(hinted[0])+12,Y(hinted[0])-14+Math.sin(t*6)*4);
 }
+/** 双舟港单独绘制两套升降动画，配重和路线始终取自规则层。 */
+function penguin(t,safe){
+  const bob=2*Math.sin(t*3);
+  local(0,bob,()=>{
+    oval(0,-44,37,43,'#173253',navy,3);
+    oval(0,-31,28,31,white);
+    for(const k of [-1,1]){
+      oval(k*12,-52,17,20,white);
+      oval(k*12,-56,4,5,navy);oval(k*11,-57,1.5,1.5,white);
+      oval(k*21,-46,6,3,'#ffa496');
+      local(36*k,safe?-40:-25,()=>oval(0,0,10,23,'#1c4667',navy,2),k*(safe?1.1+Math.sin(t*7)*.35:-.5));
+    }
+    path('M-10 -46Q0 -53 10 -46L0 -37Z','#ffa129','#b76327',2);
+    path('M-32 -70C-29 -102 32 -103 32 -70Z','#30dccc',navy,3);
+    oval(2,-95,8,8,white,navy,2);
+    box(-35,-79,70,11,5,'#8fffde',navy,2);
+    path('M-27 -30Q0 -21 28 -30',null,'#f9b233',9);
+    oval(0,-8,53,13,'#00b7b2',navy,3);
+    oval(0,-11,44,7,'#80fff0');
+    oval(-15,-11,11,6,'#ffaf36',navy,2);oval(15,-11,11,6,'#ffaf36',navy,2);
+  });
+}
+function lift(i,amount,t){
+  const top=163+241*i,c=colors[i],p=clamp(amount/level.targets[i]),y=top+200-93*p;
+  box(12,top,118,222,22,'#133450b0',navy,2);
+  box(16,top+4,110,214,18,gradient(top,218,'#fff8db','#ffdb98','#63d6d4','#1994ad'));
+  box(15,top+38,112,3,1,'#fffbdf');
+  for(let j=0;j<3;j++){
+    const wave=top+200+j*6;
+    path('M18 '+wave+'q13 -7 26 0t26 0t26 0t25 0',null,'#bdfff8',2);
+  }
+  for(let k=0;k<5;k++)line(25,top+110+k*20,31,top+110+k*20,navy,2);
+  pulley(71,top+19,14,-p*6);
+  if(i===0)local(71-.78*75,y,()=>seal(0,t,p===1,(top+23-y)/.78),0,.78);
+  else{
+    rope(71,top+23,71,y-62);
+    local(71,y,()=>penguin(t,p===1),0,.84);
+  }
+  box(18,top+105,106,9,4,navy);
+  box(20,top+106,102,5,2,p>=1?c:'#ffffffc2');
+  if(p>=1){
+    box(22,top+159,98,32,15,navy,c,2);
+    label('已上岸',71,top+175,15,gold);
+  }
+  if(p>=1)for(let z=0;z<4;z++)shine(29+z*28,top+50+15*Math.cos(t*3+z),6,white);
+}
+function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
+  const left=T.loads(level,b,side),right=r?T.loads(level,r.after,side):left;
+  const loads=left.map((v,i)=>mix(v,right[i],bank));
+  box(0,0,420,750,0,gradient(0,580,'#ff957a','#ffeac0','#79d3d7','#238dac'));
+  oval(78,132,43,43,'#fff5bf');
+  path('M0 287L79 180L142 278L302 185L420 272V515H0Z','#57b5bf');
+  path('M0 314L115 268L245 325L420 270V650H0Z','#2086a3');
+  for(let z=0;z<32;z++)line((z*153+9*t)%450-20,320+z*11,(z*153+9*t)%450+8,320+z*11,'#b1f8ed90',3);
+  for(let i=0;i<2;i++)lift(i,loads[i],t);
+  topBar(0,number,level,remaining(),'冰湾三消');
+  for(let i=0;i<2;i++){
+    const x=144+132*i,c=colors[i];
+    box(x,73,125,38,18,navy);
+    oval(x+15,92,6,6,c);label(animals[i]+' '+Math.round(loads[i])+'/'+level.targets[i],x+69,92,17,white);
+  }
+  box(18,122,106,29,14,navy);label('双舟港',71,137,16,gold);
+  box(147,122,254,29,14,navy);
+  label('左两列给海豹　右两列给企鹅',274,137,15);
+  tank(t,b,r);
+  if(!anim&&Math.max(...level.balls.map((n,c)=>T.height(b,c)*48+26*(n-1)))<236){
+    box(158,176,228,61,12,'#103553e8');
+    label(number===16?'两边都要达到目标':'中列可分流 · 入篮后锁定',272,195,16,gold);
+    label('金球 1 点 · 粉珠 2 点',272,220,14);
+  }
+  drawBoard(t,b,pair,frac,r,u);
+  if(a?.smash&&dt<.25)local(X(a.action[0]),Y(a.action[0])-30+dt*145,()=>drawTool(0,0),-1+dt*5,2);
+  for(let c=0;c<5;c++){
+    const i=T.lane(c,side);
+    box(cx(c)-19,505,38,7,3,colors[i],navy,1.3);
+  }
+  const open=level.switchable&&T.height(b,2);
+  const centers=[207,337],ys=loads.map((n,i)=>583+16*clamp(n/level.targets[i]));
+  const slots=[0,0];
+  const seat=(i,k)=>[centers[i]-36+k%4*24,ys[i]+23-Math.floor(k/4)*18];
+  for(let i=0;i<2;i++){
+    const x=centers[i],y=ys[i];
+    for(const dx of [-49,49])rope(x+dx,515,x+dx,y);
+    box(x-58,y-7,116,44,12,navy,colors[i],3);
+    box(x-58,y+27,116,14,6,colors[i],navy,2);
+    for(let n=0;n<5;n++)line(x-43+n*22,y+30,x-49+n*22,y+37,'#12375188',4);
+  }
+  const dir=side?'→':'←';
+  box(148,521,248,39,15,navy,colors[side],2);
+  label((T.height(b,2)?'中列 ':'已送 ')+dir+' '+animals[side],209,541,16,colors[side]);
+  box(274,525,117,31,12,open?gold:'#32576d');
+  label(open?'点此换向 ⇄':level.switchable?'已入篮':'固定分流',332,541,15,open?navy:white);
+  path('M272 561L'+centers[side]+' 574',null,colors[side],4);
+  for(const c of r?.basket??basket){
+    const i=T.lane(c,side);
+    for(let k=0;k<level.balls[c];k++)cargo(c,k,...seat(i,slots[i]++),.8);
+  }
+  for(let c=0;c<5;c++){
+    if(!T.height(b,c))continue;
+    const i=T.lane(c,side);
+    for(let k=0;k<level.balls[c];k++){
+      const y=ballY(b,c)-26*k,land=r&&!T.height(r.after,c);
+      const p=clamp((u-.20-k*.025)/(land?.34:.29));
+      if(land){
+        const [dx,dy]=seat(i,slots[i]++);
+        const py=mix(y,dy,p*p);
+        cargo(c,k,mix(cx(c),dx,smooth(clamp((py-505)/(dy-505)))),py,1-p*.2);
+        if(bank>0&&bank<1)shine(dx,dy-12,10);
+      }else cargo(c,k,cx(c),r?mix(y,ballY(r.after,c)-26*k,p*p):y);
+    }
+  }
+  if(r&&r.to>r.from&&bank>0){
+    for(let i=0;i<2;i++)if(right[i]>left[i])label('+'+(right[i]-left[i]),centers[i],580-10*bank,18,gold);
+  }
+}
 function scene(t,dt){
   const a=anim&&!anim.reject?anim:null;
   let pair=null,frac=0,r=null,u=0,b=board;
@@ -347,8 +748,12 @@ function scene(t,dt){
   const bank=r?smooth(clamp((u-.54)/.22)):0;
   const points=r?mix(r.from,r.to,bank):T.count(level,b);
   if(r&&r.to>r.from&&bank>0&&!r.heard){r.heard=true;tone(840,1340,.23)}
+  if(level.targets){
+    drawHarbor(t,b,pair,frac,r,u,bank,a,dt);
+    footer();return;
+  }
   const progress=Math.min(1,points/level.goal),by=548+59*progress;
-  backdrop(t);
+  backdrop(t,number,historySteps.length);
   rope(75,161,75,144);rope(96,123,289,123);rope(309,144,309,by);
   pulley(96,144,21,-13*progress);pulley(289,144,21,-13*progress);
   seal(585-progress*279,t,progress>=1);
@@ -385,7 +790,7 @@ function scene(t,dt){
     const text=r.waves.length?'浮标横扫':r.cracked.length?'薄冰碎裂':chain>1?chain+' 连消':r.beams.length?r.beams.some(x=>x.cross)?'十字爆破':'四连穿透':'+'+(r.to-r.from)+unit();
     box(13,179,118,35,17,'#083651e6');label(text,72,197,17,gold);
   }
-  hud(points);footer();
+  topBar(points,number,level,remaining(),'冰湾三消');footer();
 }
 function tick(now){
   const dt=anim?(now-anim.start)*.001:0;
@@ -397,10 +802,12 @@ function followLink(){
   const n=Number(location.hash.slice(1))-1;
   if(!Number.isInteger(n)||!ls[n])return false;
   dialog.close();load(n);
-  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
   return true;
 }
 window.addEventListener('hashchange',followLink);
 if(!followLink())load(saved.current);
 requestAnimationFrame(tick);
+})();
+
 })();

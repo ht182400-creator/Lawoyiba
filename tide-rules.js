@@ -12,6 +12,20 @@ const Tide=(()=>{
   function count(l,b){
     return l.balls.reduce((sum,n,c)=>sum+(height(b,c)?0:weight(l,c)),0);
   }
+  /** 0 为海豹，1 为企鹅。中列入篮后，控制器锁定分流方向。 */
+  const lane=(column,side)=>column===2?side:Number(column>2);
+  /** 按已清空的列计算两个篮子的实际配重，多余点数不跨篮。 */
+  function loads(l,b,side=l.start){
+    const totals=[0,0];
+    for(let c=0;c<W;c++)if(!height(b,c))totals[lane(c,side)]+=weight(l,c);
+    return totals;
+  }
+  function won(l,b,side=l.start){
+    return l.targets?loads(l,b,side).every((n,i)=>n>=l.targets[i]):count(l,b)>=l.goal;
+  }
+  function routes(l,b,side=l.start){
+    return l.switchable&&height(b,2)?[side,1-side]:[side];
+  }
   function near(a,b){
     return Number.isInteger(a)&&Number.isInteger(b)&&Math.min(a,b)>=0&&Math.max(a,b)<N&&
       Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W))===1;
@@ -94,10 +108,10 @@ const Tide=(()=>{
     if(h)for(let i=0;i<N;i++)if(b[i]!=='.')yield {action:[i],...move(b,[i],true)};
   }
   // 优先短解，同长度下优先把锤子留到后面。
-  function solve(l,b,h,limit){
+  function solve(l,b,h,limit,side=l.start){
     const memo=new Map();
     function search(board,hammer,left){
-      if(count(l,board)>=l.goal)return [];
+      if(won(l,board,side))return [];
       if(!left)return null;
       const key=board+Number(hammer);
       if((memo.get(key)??0)>=left)return null;
@@ -113,6 +127,6 @@ const Tide=(()=>{
     }
     return null;
   }
-  return {height,count,near,matches,move,options,solve,color,ice,buoy,weight};
+  return {height,count,near,matches,move,options,solve,color,ice,buoy,weight,lane,loads,won,routes};
 })();
 if(typeof module!=='undefined')module.exports=Tide;

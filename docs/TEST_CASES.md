@@ -1,6 +1,6 @@
 # 测试用例库（可读版）
 
-> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **40** 项：已自动化 **32** 项（PASS），待补自动化 **8** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
+> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **48** 项：已自动化 **47** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
 > 每个 ID 在 JSON、`*.test.js`、本文档与 [docs/TEST_REPORT.md](TEST_REPORT.md) 中一一对应。
 
 ## 1　原版拆扣单元用例（ORG-01 ~ ORG-06，6 项）
@@ -16,7 +16,7 @@
 | ORG-05 | 暗礁湾只下落、两列才算六颗 | 动作序列 `[0, 10]` | 第 1 手后 0 颗；第 2 手后 6 颗 | 状态转换 |
 | ORG-06 | 闪电开局切断蓝扣 | 动作顺序 `[12, 0]` 与 `[0, 12]` | 初始蓝组 9、横扫后蓝组 4；先闪电剩 5、先蓝剩 10 | 错误推测 |
 
-## 2　三消逐关稳定与最短解用例（TIDE-L01 ~ TIDE-L16，16 项）
+## 2　三消逐关稳定与最短解用例（TIDE-L01 ~ TIDE-L16，16 项，第三章见第 4 节）
 
 对应实现：`tide-levels.js`、`tide-rules.js`；执行文件：`tide.test.js` 逐关循环。所有关卡共享同一套断言与预期：
 
@@ -60,15 +60,25 @@
 | TIDE-09 | `'.'*25+'B1a3C'` 锤 `[26]` | `waves=[5]`、`hit.length=5`、`cracked=[27]`、终盘 `'.'*27+'A..'` | 组合测试 |
 | TIDE-10 | 第 15 关 `[10,15]`；第 16 关 4 步路线 | 第 15 关 `rounds[1].waves=[5]`；第 16 关末步 `beams=[{i:26,cross:false}]`、`waves=[2]`、`count=10` | 组合测试 |
 
-## 4　待补自动化用例（GAP-01 ~ GAP-08，8 项）
+## 4　双舟港和评审回归
 
-| ID | 级别 | 输入 / 场景 | 预期结果 | 当前证据 |
-|---|---|---|---|---|
-| GAP-01 | 集成 | 损坏 JSON、非法 `best/current/silent`、`localStorage` 抛错 | 回退默认存档，无未捕获异常 | 实现有 try-catch，未自动化 |
-| GAP-02 | 集成 | 旧 8 关存档（`best[7]>0`）与未过第 8 关存档 | 前者 `current→8`，后者保持 7，星级保留 | 人工 Chromium 已通过 |
-| GAP-03 | 集成 | 使用提示 → 锤击 → 交换 → 撤回两次 | 棋盘/球篮/锤子恢复，`usedHint` 仍为 true | 人工 Chromium 已通过 |
-| GAP-04 | 集成 | `GET /`、`HEAD /tide.js`、`POST /`、`GET /missing.js`、`GET /../server.mjs` | `200 / 200 / 405 / 404 / 404` | 2026-12-29 人工实测通过 |
-| GAP-05 | 系统/E2E | 390×844、320×568、桌面鼠标；拖动/点按/动画中点击 | 棋盘与规则一致、无双扣步、无拖拽卡死 | 人工 Chromium 已通过 |
-| GAP-06 | 系统/E2E | 无提示 par 步 / 用提示 / 超 par / 静音后刷新 | 3 星 / 1 星 / 2 星 / 设置保留 | 人工 Chromium 已通过 |
-| GAP-07 | 非功能 | 第 16 关正常提示、第 8 关构造阻塞态 | `solve < 50ms`、无掉帧（当前 139.2ms / 317.7ms） | 已实测基线，未达标（F-01） |
-| GAP-08 | 非功能 | iOS Safari / 安卓 Chrome / 微信内浏览器 / 桌面 | 渲染、触控、音效正常 | 未测（F-06） |
+下面按场景 ID 统计。一个场景可对应多个 Node 断言或浏览器路径。
+
+| ID | 场景 | 自动化 | 状态 |
+|---|---|---|---|
+| GAP-01 | localStorage 损坏 JSON、禁用与非法规值回退默认存档 | node --test integration.test.js + node browser-check.cjs | PASS |
+| GAP-02 | 旧版 8 关存档迁移到第 9 关且星级保留 | node --test integration.test.js | PASS |
+| GAP-03 | 撤回恢复棋盘、球篮、锤子与步数，且不恢复用过提示记录 | node browser-check.cjs | PASS |
+| GAP-04 | 本地服务 HTTP 白名单、方法限制与路径穿越防护 | node --test integration.test.js | PASS |
+| GAP-05 | 拖动与点按交互、无效回弹、动画锁期间禁止连点 | node browser-check.cjs | PASS |
+| GAP-06 | 星级结算、提示降星、静音、选关与刷新持久化 | node browser-check.cjs | PASS |
+| GAP-07 | 提示查表性能 | node --test integration.test.js | PASS |
+| GAP-08 | 真机与跨浏览器兼容矩阵 | 待补（对应评审 F-06） | NOT_AUTOMATED |
+| TIDE-L17 | 双舟初遇 · 分流各方向搜索三星步数 | node --test tide.test.js | PASS |
+| TIDE-L18 | 岔流口 · 分流各方向搜索三星步数 | node --test tide.test.js | PASS |
+| TIDE-L19 | 雪贝浅滩 · 分流各方向搜索三星步数 | node --test tide.test.js | PASS |
+| TIDE-L20 | 日出归航 · 分流各方向搜索三星步数 | node --test tide.test.js | PASS |
+| PORT-01 | 单侧达标不可通关 | node --test integration.test.js | PASS |
+| PORT-02 | 中列入篮前可换向，入篮锁定 | node --test integration.test.js | PASS |
+| PORT-03 | 逐条重放可解提示 | node --test integration.test.js | PASS |
+| PORT-04 | 换向提示与步数不足 | node --test integration.test.js | PASS |

@@ -7,7 +7,8 @@ for(const [i,l] of levels.entries()){
     assert.match(b,/^[A-Da-d1-4.]{30}$/);
     assert.equal(T.count(l,b),0);
     assert.equal(T.matches(b).hit.length,0);
-    const steps=T.solve(l,b,h,l.moves);
+    const [dir,steps]=T.routes(l,b).map(d=>[d,T.solve(l,b,h,l.moves,d)])
+      .filter(([,p])=>p).sort((a,b)=>a[1].length-b[1].length)[0];
     assert.equal(steps.length,l.par);
     for(const action of steps){
       const next=T.move(b,action,h);
@@ -24,7 +25,7 @@ for(const [i,l] of levels.entries()){
       assert.equal(T.matches(next.board).hit.length,0);
       b=next.board;h=next.hammer;
     }
-    assert.ok(T.count(l,b)>=l.goal);
+    assert.ok(T.won(l,b,dir));
   });
 }
 test('首关每种合法起手都有救援进度，且仍可三星',()=>{

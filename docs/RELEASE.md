@@ -1,5 +1,17 @@
 # 发布与交付文档
 
+## v0.4 发布入口
+
+在项目根目录用 PowerShell 执行 ./release.ps1。它运行 node build-hints.cjs、node bundle.cjs 和 node --test，按 offline-files.json 生成临时包，逐个比对 SHA-256 后更新本版压缩包。不要直接编辑生成文件 tide.js、demo.js、tide-hints.js。
+
+执行 ./run-tests.ps1 可验证语法、单元和集成用例、提示表、打包结果与归档内容。额外加 -Browser 会启动独立浏览器上下文，需可解析的 playwright 包和配套 Chromium。无需浏览器依赖即可玩。日志位于 logs。
+
+分发 [v0.4 离线包](../冰湾三消-v0.4-离线试玩.zip)。解压后打开 tide.html，index.html 为原版对照。服务模式需先运行 node tide-server.mjs，再进入 http://127.0.0.1:4189/tide.html#17 。已启动的旧服务仍可读取更新的八个文件，新增响应头仅在新服务进程中生效。
+
+---
+
+## v0.3 历史记录
+
 > 版本：v0.3　｜　更新日期：2026-12-29　｜　适用：本地试玩交付、离线包分发与静态托管
 
 ## 1　交付物清单

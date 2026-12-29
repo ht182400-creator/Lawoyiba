@@ -15,6 +15,10 @@ const TideLevels=[
   ['珍珠岛','..........AABADCBBCCACCBCBCAAB','11211',5,3,'粉色珍珠值 2 点，金球值 1 点','第二列和第四列各有一颗双倍珍珠。',[1,3]],
   ['贝壳滩','..........cDDACDdCADBCCDDCDBCA','12121',6,3,'珍珠搭配金球，一列可收 3 点','中间列最上面的两块能帮你先破冰。',[1,3]],
   ['潮汐门','..........ADCDDBCDACAADACA2BDA','21211',6,3,'金色双箭头是浮标，命中后横扫整行','左列上方两块交换，可以连消触发浮标。',[0,4]],
-  ['长夜灯塔','.....DBCACA1BBCCADBDDcAdDDBDAC','21212',8,4,'先破薄冰，把浮标落到关键行再引爆','试着先交换正中一列最下面的两块。',[0,2,4]]
-].map(([name,board,balls,goal,par,tip,clue,pearls=[]],i)=>({name,board,balls:[...balls].map(Number),goal,par,moves:par+1,hammer:i>=4,tip,clue,pearls}));
+  ['长夜灯塔','.....DBCACA1BBCCADBDDcAdDDBDAC','21212',8,4,'先破薄冰，把浮标落到关键行再引爆','试着先交换正中一列最下面的两块。',[0,2,4]],
+  ['双舟初遇','...............ACABBBAACBACBBA','21212',4,2,'左篮救海豹，右篮救企鹅，两边都要满','先开最左列，再看最右列。',[],[2,2],0],
+  ['岔流口','..........BDCCBBAACBAADAAABCBA','21211',5,3,'点下方分流板切换中列去向，不扣步','企鹅右边只有两点，先把中列分给企鹅。',[],[2,3],0],
+  ['雪贝浅滩','..........BACDACACDBBDDCCACcAC','12121',6,3,'粉珠值两点，先算哪边更需要中列','海豹需要中列珍珠，先找底部的薄冰。',[2],[4,2],1],
+  ['日出归航','.....ADDAAD2BCDAABcBACAACCBCDD','11221',7,4,'浮标会横扫整行，放球前先检查分流','中列三点交给企鹅。先交换左起第二列最下两块。',[2,4],[2,5],0]
+].map(([name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0],i)=>({name,board,balls:[...balls].map(Number),goal,par,moves:par+1,hammer:i>=4,tip,clue,pearls,targets,start,switchable:!!targets&&i>=17}));
 if(typeof module!=='undefined')module.exports=TideLevels;

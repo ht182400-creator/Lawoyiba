@@ -1,5 +1,17 @@
 # 架构说明
 
+## v0.4 当前架构
+
+- 规则层 tide-rules.js 用 lane、loads、won 和 routes 计算分流、逐篮得分、胜负和可选方向。原版使用 rules.js。两者均可在 Node 环境独立验证。
+- 第 17 关后增加 targets、start、switchable。第三列只能一次性出球，出球前可自由选择，出球后固定。当前棋盘与锁定方向能还原配重。历史快照保存 board、side、basket、hammer、combo。撤回不清空提示使用记录。
+- build-hints.cjs 按关卡和分流方向遍历限步内可达状态。键由方向、锤子、棋盘组成，值记录最短剩余步数和下一手。tide-state.js 在运行时比较可选方向，若需先改道则给出说明。没有继续深搜的回退路径。
+- 视图工厂 bay-view.js 接收静音读取函数，创建独立绘制和音频实例。demo-app.js 和 tide-app.js 的闭包各自保有游戏状态。bundle.cjs 生成 demo.js 和 tide.js，页面只加载对应玩法及其规则与关卡，保留离线直接打开能力。
+- local-server.mjs 为两个入口建立服务，按资源清单响应本机请求。启动时匹配游戏名和版本。运行时无需第三方包，浏览器回归脚本需 Playwright。
+
+---
+
+## v0.3 历史记录
+
 > 对应代码基线：v0.3（2026-12-29）　｜　评审中的架构问题编号见 `项目评审报告.md` 与 `docs/ROADMAP.md`
 
 ## 1　架构定位

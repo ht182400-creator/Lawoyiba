@@ -6,13 +6,14 @@
   日志文件按日期时间命名保存在 logs/ 目录下，不写入本机绝对路径或用户信息。
 #>
 [CmdletBinding()]
-param()
+param([switch]$Browser)
 
 $ErrorActionPreference = 'Continue'
 # 统一子进程输出编码，避免 node --test 的中文与符号在管道中乱码
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 $root = $PSScriptRoot
+Set-Location -LiteralPath $root
 $logDir = Join-Path $root 'logs'
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir | Out-Null }
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
@@ -68,7 +69,7 @@ Write-TestLog 'INFO' '=== 语法检查 + 单元测试 + 离线包一致性校验
 Write-TestLog 'DEBUG' ("Node 版本: {0}" -f (& node --version))
 
 # 阶段一：逐文件语法检查
-$sources = @(Get-ChildItem -Path $root -File | Where-Object { $_.Extension -in '.js', '.mjs' } | Sort-Object Name)
+$sources = @(Get-ChildItem -Path $root -File | Where-Object { $_.Extension -in '.js', '.mjs', '.cjs' } | Sort-Object Name)
 foreach ($file in $sources) {
   Invoke-Check -Name '语法检查' -Exe 'node' -Arguments @('--check', $file.Name)
 }
@@ -76,13 +77,19 @@ foreach ($file in $sources) {
 # 阶段二：全量单元测试（node:test 内置运行器）
 Invoke-Check -Name '单元测试' -Exe 'node' -Arguments @('--test')
 
+Invoke-Check -Name '提示表' -Exe 'node' -Arguments @('build-hints.cjs','--check')
+Invoke-Check -Name '前端包' -Exe 'node' -Arguments @('bundle.cjs','--check')
+if ($Browser) { Invoke-Check -Name '浏览器' -Exe 'node' -Arguments @('browser-check.cjs') }
+
 # 阶段三：离线试玩包与工作区同名文件逐字节比对
-$zipName = '冰湾三消-v0.3-离线试玩.zip'
+$zipName = '冰湾三消-v0.4-离线试玩.zip'
 $zipPath = Join-Path $root $zipName
 try {
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
   try {
+    $files = Get-Content -LiteralPath 'offline-files.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (Compare-Object -ReferenceObject $files -DifferenceObject $zip.Entries.FullName -CaseSensitive) { throw '压缩包文件清单不一致' }
     foreach ($entry in $zip.Entries) {
       $target = Join-Path $root $entry.FullName
       if (-not (Test-Path $target)) {
@@ -96,7 +103,7 @@ try {
       $zipB64 = [Convert]::ToBase64String($ms.ToArray())
       $ms.Dispose()
       $localB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($target))
-      if ($zipB64 -eq $localB64) {
+      if ($zipB64 -ceq $localB64) {
         $script:passCount++
         Write-TestLog 'PASS' ("离线包 :: 一致 {0}" -f $entry.FullName)
       }
