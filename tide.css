@@ -23,3 +23,13 @@ body.night{background:radial-gradient(ellipse at 50% 26%,#3b6287,#20294b 60%,#09
 body.dawn{background:radial-gradient(ellipse at 49% 8%,#f6ae84,#258395 54%,#103a53)}
 .chapters button{font-size:3.35cqw;line-height:1.45;padding:1.3cqw 1cqw;white-space:pre-line}
 dialog:has(.chapters) {padding-top:3.5cqw}
+
+body.port-open{background:radial-gradient(ellipse at 50% 20%,#53bdc2,#104a6a 60%,#05243b)}
+.port-open main>button:not(.port-control){display:none}
+dialog.prize{transform:translateY(min(22cqw,11dvh));padding:3cqw 4cqw}
+.prize h2{font-size:6cqw;margin:1cqw 0}
+.prize button{font-size:4cqw;padding:2cqw}
+.loot{color:#915009;background:#ffe7a8;padding:1.6cqw .5cqw;border-radius:2cqw;animation:popin .35s ease-out}
+@keyframes popin{from{transform:translateY(7px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.roster{display:grid;grid-template-columns:repeat(4,1fr);gap:1cqw;margin:3cqw 0}
+.roster button{font-size:3cqw;padding:2.1cqw 0;background:#ccf1ff;box-shadow:0 3px #86cbdf}

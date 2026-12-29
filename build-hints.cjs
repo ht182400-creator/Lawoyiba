@@ -24,7 +24,7 @@ function build(l){
   process.stdout.write(l.name+' '+seen.size+' states, '+Object.keys(table).length+' hints\n');
   return table;
 }
-const source="'use strict';\n// 自动生成，请运行 node build-hints.cjs 更新。\nconst TideHints="+JSON.stringify(levels.map(build))+";\nif(typeof module!=='undefined')module.exports=TideHints;\n";
+const source="'use strict';\n// 自动生成，请运行 node build-hints.cjs 更新。\nconst TideHints="+JSON.stringify(levels.concat(require("./port-state").daily).map(build))+";\nif(typeof module!=='undefined')module.exports=TideHints;\n";
 const path=__dirname+'/tide-hints.js';
 if(process.argv.includes('--check')){
   if(source!==fs.readFileSync(path,'utf8').replaceAll('\r\n','\n'))throw Error('提示表过期');

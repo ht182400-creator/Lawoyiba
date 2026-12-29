@@ -12,6 +12,7 @@ const TideState=(()=>{
     const end=data.best.length;
     if([8,16].includes(end)&&end<size&&saved.best[end-1])saved.current=end;
     saved.silent=data.silent===true;
+    if(data.port&&typeof data.port==="object")saved.port=data.port;
     return saved;
   }
   /** 按可选分流方向查表，优先步数最少的方案，同长保留当前方向。 */

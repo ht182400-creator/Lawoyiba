@@ -31,6 +31,41 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       else for(const i of a)await cell(i).tap();
       await stop();
     }
+    const portCheck=async()=>{
+      const P=require('./port-state');
+      const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v1')));
+      const finish=async l=>{for(const a of T.solve(l,l.board,l.hammer,l.moves))await play(a)};
+      await go(1);await page.evaluate(()=>localStorage.clear());await page.reload();
+      await btn('我的救援港');await snap('port-empty');await btn('继续救援');
+      await finish(levels[0]);await snap('port-loot');await btn('回港建设');
+      assert.equal(P.balance(await data()),1);await btn('建造木栈桥');
+      await page.waitForTimeout(1200);await btn('和海豹1互动');await snap('port-first');
+      assert.equal((await data()).port.built,1);await btn('继续救援');assert.match(await status(),/回声礁/);
+      await play([21,26]);await btn('我的救援港');await btn(/每日挑战/);
+      const title=await status(),l=P.daily.find(v=>title.startsWith(v.name));
+      assert.ok(l);await finish(l);await btn('再次挑战');await finish(l);
+      assert.equal((await data()).port.earned,1);
+      await btn('返回救援港');await btn('继续救援');assert.match(await status(),/回声礁.*剩余2步/);
+      await play([23,24]);await btn('回港建设');assert.equal(P.balance(await data()),2);
+      await page.evaluate(()=>localStorage.setItem('seal.tide.v1',JSON.stringify({best:Array(20).fill(3),current:19,silent:true})));
+      await page.reload();await btn('我的救援港');
+      for(const [title] of P.projects){
+        await btn('建造'+title);await page.waitForTimeout(1350);
+      }
+      await btn('和企鹅4互动');await page.waitForTimeout(1900);await snap('port-full');
+      assert.equal(P.balance(await data()),0);await btn('查看居民');await snap('port-roster');await btn('返回港口');
+      await btn('三星装饰');assert.equal((await data()).port.night,false);
+      await page.setViewportSize({width:320,height:568});await page.reload();await btn('我的救援港');
+      assert.equal((await data()).port.built,4);await snap('port-small');
+      await btn(/每日挑战/);await finish(l);await btn('返回救援港');await btn('燃放庆典烟花');await snap('port-party');
+      assert.equal((await data()).port.shows,1);
+      assert.deepEqual(errors,[]);log('PASS port build, pets, daily repeat, resume, legacy, full harbor, day/night and fireworks');
+      await page.setViewportSize({width:390,height:844});
+      await page.evaluate(()=>localStorage.clear());
+      await page.reload();
+    };
+    await portCheck();
+    if(process.argv.includes('--port-only'))return;
     if(!process.argv.includes('--edges')){
     await go(1);
     await touch(17,18,true);await play([15,16],true);assert.match(await status(),/剩余3步/);

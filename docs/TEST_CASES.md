@@ -1,7 +1,7 @@
 # 测试用例库（可读版）
 
-> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **48** 项：已自动化 **47** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
-> 每个 ID 在 JSON、`*.test.js`、本文档与 [docs/TEST_REPORT.md](TEST_REPORT.md) 中一一对应。
+> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **60** 项：已自动化 **59** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
+> 场景 ID 由 JSON 维护，`*.test.js`、本文档与 [docs/TEST_REPORT.md](TEST_REPORT.md) 中一一对应。
 
 ## 1　原版拆扣单元用例（ORG-01 ~ ORG-06，6 项）
 
@@ -82,3 +82,20 @@
 | PORT-02 | 中列入篮前可换向，入篮锁定 | node --test integration.test.js | PASS |
 | PORT-03 | 逐条重放可解提示 | node --test integration.test.js | PASS |
 | PORT-04 | 换向提示与步数不足 | node --test integration.test.js | PASS |
+
+## 5　港口与每日题
+
+| ID | 场景 | 自动化 | 状态 |
+|---|---|---|---|
+| BAY-01 | 老档补领与三星升级去重 | node --test port.test.js | PASS |
+| BAY-02 | 建造和烟花费用 | node --test port.test.js | PASS |
+| BAY-03 | 每日挑战连续奖励和断签 | node --test port.test.js | PASS |
+| BAY-04 | 坏档支出不能超过收入 | node --test port.test.js | PASS |
+| BAY-05 | 首通、建造、动物互动、每日挑战往返和刷新 | node browser-check.cjs --port-only | PASS |
+| DAILY-01 | 迎潮 提示与最短解 | node --test port.test.js | PASS |
+| DAILY-02 | 海风 提示与最短解 | node --test port.test.js | PASS |
+| DAILY-03 | 蓝礁 提示与最短解 | node --test port.test.js | PASS |
+| DAILY-04 | 锤音 提示与最短解 | node --test port.test.js | PASS |
+| DAILY-05 | 融雪 提示与最短解 | node --test port.test.js | PASS |
+| DAILY-06 | 逐浪 提示与最短解 | node --test port.test.js | PASS |
+| DAILY-07 | 启航 提示与最短解 | node --test port.test.js | PASS |
