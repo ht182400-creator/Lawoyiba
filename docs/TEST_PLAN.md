@@ -1,5 +1,9 @@
 # 测试计划与标准映射
 
+## v0.7 风暴杯
+
+运行 `node --test port.test.js` 验证金牌上限、合击边界与存档。执行 `node browser-check.cjs --storm-only` 回归六场及主线往返，`node browser-check.cjs --chart-only` 验证地图。以 `./run-tests.ps1 -Browser` 和解压后键盘重放完成发布验收。真机单手拖动、弱性能设备帧率及真实重玩率待测。
+
 ## v0.6 执行计划
 
 - 执行 `./run-tests.ps1 -Browser`。覆盖主线 24 关最短解、31 张棋盘提示表、三种动物、四章航海图、港口和每日题。专项入口为 `node browser-check.cjs --reef-only`。

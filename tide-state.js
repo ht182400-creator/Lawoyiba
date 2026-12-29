@@ -12,6 +12,7 @@ const TideState=(()=>{
     const end=data.best.length;
     if([8,16,20].includes(end)&&end<size&&saved.best[end-1])saved.current=end;
     saved.silent=data.silent===true;
+    if(Array.isArray(data.cup))saved.cup=data.cup;
     if(data.port&&typeof data.port==="object")saved.port=data.port;
     return saved;
   }

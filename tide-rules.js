@@ -92,29 +92,49 @@ const Tide=(()=>{
     }
     return {after:after.join(''),drops,hit:[...affected],cracked,bursts,waves:[...waves]};
   }
+  // 风暴挑战中两件相邻道具可以直接合击。双方均按交换后坐标结算。
+  function fusion(b,a,c){
+    if(!near(a,c)||![a,c].every(i=>star(b[i])||buoy(b[i])))return null;
+    const pair=[a,c].sort((x,y)=>x-y);
+    const stars=pair.filter(i=>star(b[i]));
+    const kind=['cross','tide','nova'][stars.length],hit=[],beams=[];
+    if(kind==='cross')for(const i of pair)beams.push({i,cross:true});
+    for(let i=0;i<N;i++){
+      if(b[i]==='.')continue;
+      if(pair.some(j=>{
+        const dx=Math.abs(i%W-j%W),dy=Math.abs(Math.floor(i/W)-Math.floor(j/W));
+        if(kind==='cross')return !dx||!dy;
+        if(kind==='tide')return j===stars[0]&&dy<=1;
+        return dx+dy<=2;
+      }))hit.push(i);
+    }
+    return {hit,beams,groups:[],fusion:kind,pair};
+  }
   // 步骤只接收已稳定棋盘。单格数组表示一次锤击。
-  function move(b,action,hammer){
+  function move(b,action,hammer,storm=false){
     if(!Array.isArray(action)||![1,2].includes(action.length))return null;
     const [a,c]=action,smash=action.length===1;
     if(!Number.isInteger(a)||!b[a]||b[a]==='.')return null;
-    if(smash?!hammer:!near(a,c)||b[c]==='.'||color(b[a])===color(b[c]))return null;
+    if(smash?!hammer:!near(a,c)||b[c]==='.')return null;
     const tiles=b.split('');
     if(!smash)[tiles[a],tiles[c]]=[tiles[c],tiles[a]];
     let before=tiles.join('');
+    const fused=storm&&!smash?fusion(before,a,c):null;
+    if(!smash&&!fused&&color(b[a])===color(b[c]))return null;
     const rounds=[];
     for(;;){
-      const m=smash&&!rounds.length?{hit:[a],beams:[],groups:[]}:matches(before,rounds.length?[]:action);
+      const m=!rounds.length&&fused?fused:smash&&!rounds.length?{hit:[a],beams:[],groups:[]}:matches(before,rounds.length?[]:action);
       if(!m.hit.length)break;
       if(!smash&&!rounds.length&&!m.hit.includes(a)&&!m.hit.includes(c))return null;
       const step=collapse(before,m.hit,smash&&!rounds.length?a:-1);
       rounds.push({before,...m,...step});before=step.after;
     }
-    return rounds.length?{board:before,hammer:!!hammer&&!smash,rounds}:null;
+    return rounds.length?{board:before,hammer:!!hammer&&!smash,rounds,cleared:rounds.reduce((n,r)=>n+r.hit.length-r.cracked.length,0)}:null;
   }
-  function* options(b,h){
+  function* options(b,h,storm=false){
     for(let i=0;i<N;i++)if(b[i]!=='.'){
       for(const j of [i+1,i+W]){
-        const step=move(b,[i,j],false);
+        const step=move(b,[i,j],false,storm);
         if(step)yield {action:[i,j],...step,hammer:h};
       }
     }
@@ -128,7 +148,7 @@ const Tide=(()=>{
       if(!left)return null;
       const key=board+Number(hammer);
       if((memo.get(key)??0)>=left)return null;
-      for(const next of options(board,hammer)){
+      for(const next of options(board,hammer,l.storm)){
         const tail=search(next.board,next.hammer,left-1);
         if(tail)return [next.action,...tail];
       }

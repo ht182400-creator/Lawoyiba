@@ -1,9 +1,9 @@
 'use strict';
 /** 港口与棋盘共用同一张画布。入口负责保存和恢复棋盘状态。 */
-function createPortView(view,s,{resume,challenge,persist,select,storage}){
+function createPortView(view,s,{resume,challenge,cup,persist,select,storage}){
   const {g,box,oval,path,line,gradient,label,local,shine,ball,button,tone,white,navy,gold,$}=view;
   const {projects,ornaments}=Port,ink='#113853',mint='#89f9db';
-  const reef=createReef(view);
+  const reef=createReef(view),storm=createStormView(view);
   const controls=[],animals=[];
   let open=false,note='',until=0,effect=-10,active=-1,jump=-10,now=0,lastDate=-1;
   const p=s.port;
@@ -17,7 +17,8 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
   function tell(text,duration=3){
     note=text;until=performance.now()/1000+duration;$('#status').textContent=text;
   }
-  const back=hot(12,682,394,55,'继续救援',resume);
+  hot(235,682,173,55,'风暴杯',cup);
+  const back=hot(12,682,216,55,'继续救援',resume);
   const build=hot(15,503,390,66,'建造',()=>{
     if(performance.now()/1000-effect<1.1)return;
     const i=p.built;
@@ -213,7 +214,7 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
       path('M'+x+' '+(y-22)+'l-21 44h42Z','#138579',ink,1.6);
       path('M'+x+' '+(y-23)+'l-15 28 15 -5 14 5Z','#46c687',ink,1.3);
     }
-    decor(n);
+    decor(n);storm.reward(now,Port.medals(s));
     const elapsed=now-effect;
     [dock,cottage,lighthouse,ship].forEach((draw,i)=>{
       if(i>=p.built)return;
@@ -266,7 +267,9 @@ function createPortView(view,s,{resume,challenge,persist,select,storage}){
     label('每日挑战 · '+Port.daily[Port.index(lastDate)].name,29,606,17,ink,900,'left');
     label('连续 '+st+' 天 · '+(done?'今日已领  '+'★'.repeat(p.todayStars):'通关 +'+Port.reward(st+1)+' 建材'),29,637,15,'#196179',700,'left');
     box(273,598,121,47,13,'#6be4c4',ink,1.6);label(done?'再挑战':'今日出航',334,622,17,ink);
-    box(14,683,392,52,17,'#ffcf40',ink,2);label('继续救援  ·  第 '+(s.current+1)+' 关   ›',210,709,20,ink);
+    box(14,683,212,52,17,'#ffcf40',ink,2);label('继续救援 · 第 '+(s.current+1)+' 关',120,709,18,ink);
+    box(235,683,171,52,17,gradient(683,52,'#865def','#5634ac'),mint,2);
+    shine(252,707,9,gold);label('风暴杯  '+Port.medals(s)+'/6  ›',326,709,18,white);
   }
   return {show,hide,scene,get open(){return open}};
 }

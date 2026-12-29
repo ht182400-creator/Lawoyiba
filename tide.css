@@ -66,3 +66,34 @@ dialog button:focus-visible{outline-color:#ff603b}
 #tile-tip::after{position:absolute;content:'';left:var(--pin);bottom:0;width:2.9cqw;height:2.9cqw;background:#092e4a;
   border:solid #8de9f4;border-width:0 .45cqw .45cqw 0;transform:translate(-50%,55%) rotate(45deg)}
 #tile-tip.docked::after{display:none}
+
+body.storm:not(.port-open){background:radial-gradient(ellipse at 50% 42%,#864494,#27265d 55%,#0a1634)}
+dialog:has(.chapters) h2{display:flex;justify-content:space-between;align-items:center}
+dialog .cup-invite{width:auto;margin:0;padding:1cqw 3cqw;font-size:3.7cqw;color:#fff4a3;border-radius:5cqw;background:linear-gradient(#7954d8,#4c3094);box-shadow:0 2px #312561}
+dialog.cup-list{width:92cqw;padding:4cqw;color:#effaff;border:1cqw solid #87eaff;box-shadow:0 1.3cqw #153353;
+  background:radial-gradient(ellipse at 50% 20%,#55419a,#212652 70%);border-radius:6cqw}
+.cup-list b{color:#ffdf78;font-size:4cqw}
+.cup-list h2{font-size:6.5cqw;margin:1cqw 0}
+.cup-list p{color:#a9f7ff;margin:1cqw 0 3cqw}
+.cup-grid{display:grid;grid-template-columns:1fr 1fr;gap:3cqw 2cqw}
+.cup-grid button{margin:0;border:.38cqw solid #9994e3;background:linear-gradient(145deg,#4f56a5,#322772);color:white;
+  border-radius:3cqw;box-shadow:0 .8cqw #141d45;padding:2.5cqw .5cqw;line-height:1.4}
+.cup-grid button.champion{background:linear-gradient(135deg,#ffe8a1,#ffba44);color:#472e57;border-color:#fff3ac}
+.cup-grid strong{display:block;font-size:4.6cqw}
+.cup-grid small,.cup-grid span{display:block;font-size:3.4cqw}
+.cup-grid button:not(.champion) small{color:#ffda67}
+.cup-grid button:not(.champion) span{color:#a6ebff}
+.cup-note{margin:4cqw 0 1cqw;font-size:3.65cqw;line-height:1.5}
+.cup-list>button{padding:2cqw;font-size:4cqw}
+.cup-list>button:not(:only-of-type){display:inline-block;width:47%;margin-inline:1%}
+.cup-result .loot{background:#eee4ff;color:#522d98}
+
+.cup-grid button{position:relative;padding-left:7.5cqw}
+.cup-grid i{position:absolute;left:1.4cqw;top:50%;transform:translateY(-50%);width:7cqw;height:7cqw;border-radius:50%;
+  display:grid;place-items:center;color:#82f8ff;font:700 4.5cqw/1 sans-serif;background:#1f2456;border:.45cqw solid currentColor}
+.cup-grid .champion i{color:#ffe594;background:#914610}
+@container (max-width:270px){
+  .cup-list b{letter-spacing:0}
+  .cup-grid button{padding:2cqw .2cqw;line-height:1.25}
+  .cup-grid i{display:none}
+}

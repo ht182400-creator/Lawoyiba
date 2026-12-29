@@ -1,6 +1,6 @@
 # 测试用例库（可读版）
 
-> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **72** 项：已自动化 **71** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-29
+> 唯一数据源：[docs/TEST_CASES.json](TEST_CASES.json)　｜　共 **81** 项：已自动化 **80** 项（PASS），待补自动化 **1** 项（NOT_AUTOMATED）　｜　更新：2026-12-30
 > 场景 ID 由 JSON 维护，`*.test.js`、本文档与 [docs/TEST_REPORT.md](TEST_REPORT.md) 中一一对应。
 
 ## 1　原版拆扣单元用例（ORG-01 ~ ORG-06，6 项）
@@ -124,3 +124,17 @@
 ## 8　航海图自适应
 
 MAP-01 已通过。执行 `node browser-check.cjs --chart-only`，依次切换四章、调整 11 种视口及模拟安全区，确认弹窗不越出游戏画面、无需滚动、按钮可点击。
+
+## 9　风暴杯
+
+| ID | 场景 | 预期 | 执行 | 状态 |
+|---|---|---|---|---|
+| CUP-01 | 星浪初鸣 | 15 块，最短 2 步 | node --test port.test.js | PASS |
+| CUP-02 | 双星漩涡 | 11 块，最短 2 步 | node --test port.test.js | PASS |
+| CUP-03 | 交叉航标 | 13 块，最短 2 步 | node --test port.test.js | PASS |
+| CUP-04 | 逆流相遇 | 13 块，最短 3 步 | node --test port.test.js | PASS |
+| CUP-05 | 暗礁蓄势 | 16 块，最短 3 步 | node --test port.test.js | PASS |
+| CUP-06 | 风暴之眼 | 14 块，最短 4 步 | node --test port.test.js | PASS |
+| CUP-07 | 三种合击、边界和薄冰 | 合击限杯赛，重叠冰块仅碎冰一次 | node --test port.test.js | PASS |
+| CUP-08 | 练习与金牌存档 | 练习不授金，重玩不降纪录，建材不变 | node --test port.test.js | PASS |
+| CUP-09 | 风暴杯全程与主线恢复 | 6 金持久化，恢复第 2 关并继续获救 | node browser-check.cjs --storm-only | PASS |

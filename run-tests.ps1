@@ -82,7 +82,7 @@ Invoke-Check -Name '前端包' -Exe 'node' -Arguments @('bundle.cjs','--check')
 if ($Browser) { Invoke-Check -Name '浏览器' -Exe 'node' -Arguments @('browser-check.cjs') }
 
 # 阶段三：离线试玩包与工作区同名文件逐字节比对
-$zipName = '冰湾三消-v0.6.2-离线试玩.zip'
+$zipName = '冰湾三消-v0.7-离线试玩.zip'
 $zipPath = Join-Path $root $zipName
 try {
   Add-Type -AssemblyName System.IO.Compression.FileSystem

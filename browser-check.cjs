@@ -188,6 +188,53 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await page.setViewportSize({width:390,height:844});
       assert.deepEqual(errors,[]);log('PASS chart 4 chapters x '+sizes.length+' sizes, safe areas, help, last level, return');
     }
+    async function stormCheck(){
+      const P=require('./port-state');
+      const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v1')));
+      await go(2);
+      await page.evaluate(()=>localStorage.clear());await page.reload();await go(2);
+      await play([21,26]);await btn('选择关卡');await btn(/风暴杯/);
+      await snap('storm-list');await btn(/星浪初鸣/);await snap('storm-first');
+      await btn('玩法');await btn('继续比赛');
+      await play([15,20],true);assert.match(await status(),/单步最高15块/);
+      await btn('撤回');assert.match(await status(),/单步最高0块/);
+      await btn('提示');await play([15,20]);await play([26,27]);
+      assert.match(await page.locator('dialog h2').innerText(),/练习通关/);
+      assert.equal(P.medals(await data()),0);await btn('再战本场');
+      const plans=[
+        [[15,20],[26,27]],[[11,12],[25,26]],[[23,24],[16,17]],
+        [[18,23],[23,28],[15,20]],[[5,6],[5,6],[22,27],[24,29]],
+        [[13,14],[20,21],[20,25],[28,29],[21,22]]
+      ];
+      for(const [i,plan] of plans.entries()){
+        assert.ok((await status()).startsWith(P.cup[i].name));
+        if(i===2){
+          await play([16,17]);await play([23,24]);
+          assert.match(await page.locator('dialog h2').innerText(),/救援成功/);
+          assert.equal(P.medals(await data()),2);await btn('再战本场');
+        }
+        for(const [j,a] of plan.entries())await play(a,j%2===0);
+        assert.match(await page.locator('dialog h2').innerText(),/金牌救援/);
+        assert.equal(P.medals(await data()),i+1);
+        if(i+1<plans.length)await btn(/挑战 · /);
+      }
+      await snap('storm-gold');await btn('查看风暴杯');await snap('storm-full');
+      await btn('返回救援港');await snap('storm-port');await btn('继续救援');
+      assert.match(await status(),/回声礁.*剩余2步/);
+      await play([23,24]);await btn('回港建设');
+      const saved=await data();assert.equal(P.balance(saved),1);assert.equal(saved.current,2);
+      await btn('风暴杯');await btn(/风暴之眼/);await btn('我的救援港');await btn('继续救援');
+      assert.match(await status(),/深蓝裂隙/);
+      await page.reload();assert.equal(P.medals(await data()),6);
+      await page.goto(origin+'tide.html#cup1');await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('星浪初鸣'));
+      await page.setViewportSize({width:320,height:568});await btn('风暴杯选关');await snap('storm-small');
+      assert.equal(await page.locator('.champion').count(),6);
+      await btn('返回救援港');await btn('继续救援');assert.match(await status(),/深蓝裂隙/);
+      assert.deepEqual(errors,[]);log('PASS storm 6 gold, practice, retry, undo, port, resume and reload');
+      await page.setViewportSize({width:390,height:844});
+      await page.evaluate(()=>localStorage.clear());await page.reload();
+    }
+    if(process.argv.includes('--storm-only')){await stormCheck();return}
     if(process.argv.includes('--chart-only')){await chartCheck();return}
     if(process.argv.includes('--tips-only')){await tileCheck();return}
     if(process.argv.includes('--reef-only')){await reefCheck();return}
@@ -196,6 +243,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await reefCheck();
     await tileCheck();
     await chartCheck();
+    await stormCheck();
     if(!process.argv.includes('--edges')){
     await go(1);
     await touch(17,18,true);await play([15,16],true);assert.match(await status(),/剩余3步/);

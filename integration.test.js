@@ -34,10 +34,10 @@ test('PORT-02 分流前可切换，放球后锁定，不重分已入篮的球',(
 });
 test('PORT-03 每个提示都能在标注步数内沿表通关',()=>{
   tables.forEach((table,n)=>{
-    const l=levels.concat(require('./port-state').daily)[n];
+    const l=levels.concat(require('./port-state').daily,require('./port-state').cup)[n];
     for(const [key,[steps,...action]] of Object.entries(table)){
       const dir=Number(key[0]),hammer=key[2]==='1',board=key.slice(3);
-      const o=T.move(board,action,hammer);
+      const o=T.move(board,action,hammer,l.storm);
       assert.ok(o);
       if(steps===1)assert.ok(T.won(l,o.board,dir));
       else assert.equal(table[dir+':'+Number(o.hammer)+o.board][0],steps-1);

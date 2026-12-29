@@ -65,9 +65,14 @@ const Chart=(()=>{
     shape('M3 -20L15 -6H3Z','#ffcb40',ink);
     g.restore();
   }
-  function show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map}){
+  function show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,cup}){
     const total=saved.best.reduce((a,b)=>a+b,0);
     openPanel('已获 '+total+' / '+ls.length*3+' 星'+(storageOK?'':' · 未持久保存'),'救援航海图','',[['返回本关',()=>{}],['玩法说明',help]]);
+    const header=dialog.querySelector('h2');
+    const invite=document.createElement('button');invite.className='cup-invite';
+    invite.textContent='风暴杯  '+Port.medals(saved)+'/6  ›';
+    invite.onclick=()=>{dialog.close();cup()};
+    header.appendChild(invite);
     const tabs=document.createElement('div');tabs.className='chapters';
     const pad=n=>String(n).padStart(2,'0');
     const end=i=>chapters[i+1]?.[1]??ls.length;
@@ -77,7 +82,7 @@ const Chart=(()=>{
       tab.onclick=()=>{if(chapter!==i){dialog.close();map(i);dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
       tabs.appendChild(tab);
     });
-    dialog.insertBefore(tabs,dialog.querySelector('button'));
+    header.after(tabs);
     const nav=document.createElement('nav'),start=chapters[chapter][1];
     const list=ls.slice(start,end(chapter));
     const points=list.map((l,i)=>list.length===4?[i%2?232:88,42+78*i]:[[81,239,239,81][i%4],40+80*Math.floor(i/2)]);

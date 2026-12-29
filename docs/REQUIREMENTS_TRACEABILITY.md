@@ -1,6 +1,6 @@
 # 需求追踪矩阵（策划 → 实现 → 测试）
 
-> 版本：v0.6.2　｜　更新日期：2026-12-29　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
+> 版本：v0.7　｜　更新日期：2026-12-30　｜　用例 ID 唯一来源：[docs/TEST_CASES.json](TEST_CASES.json)
 > 作用：让每条已实现策划条款都能定位到代码与用例；新增需求时先在此登记再开发。
 
 ## 1　原版拆扣（v0.1，`策划书.md` 第 03–04 节）
@@ -74,6 +74,15 @@
 ## 航海图兼容性
 
 REQ-R07 由 tide.html 和 tide.css 实现。航海图按竖屏游戏区缩放，旋转后关卡和底部按钮保持可见，使用 MAP-01 回归。
+
+## 风暴杯验收
+
+| 需求 | 实现 | 测试 |
+|---|---|---|
+| REQ-C01 六场可达金牌及限步提示 | port-state.js / build-hints.cjs | CUP-01–06、PORT-03 |
+| REQ-C02 三类合击、范围预览与连消计数 | tide-rules.js / storm-view.js / tide-app.js | CUP-01–07、CUP-09 |
+| REQ-C03 练习与金牌分开保存、港口奖励 | tide-state.js / port-state.js / port-view.js | CUP-08、CUP-09 |
+| REQ-C04 主线暂存、退赛恢复与地图入口 | chart.js / tide-app.js | CUP-09、MAP-01 |
 
 ## 4　未实现 / 规划中需求（不纳入当前验收）
 

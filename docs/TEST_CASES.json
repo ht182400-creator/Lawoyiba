@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.6.2",
-  "updated": "2026-12-29",
+  "version": "v0.7",
+  "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 71,"gap": 1,"total": 72},
+  "caseCount": {"automated": 80,"gap": 1,"total": 81},
   "cases": [
     {
       "id": "ORG-01",
@@ -868,6 +868,114 @@
       "steps": ["从第16关打开地图，切换每章并连续调整视口","模拟安全区和转屏","打开说明，点第24关，返回本关"],
       "expected": {"result": "弹窗位于游戏区内，无需滚动，关卡、链接与按钮中心可点击"},
       "automation": "node browser-check.cjs --chart-only",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-01",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "限步穷举",
+      "title": "星浪初鸣",
+      "input": {"version": "v0.7"},
+      "steps": ["检查棋盘稳定、所有路线的最高单步消除和最少通关步数"],
+      "expected": {"result": "15 块，最短 2 步"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-02",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "限步穷举",
+      "title": "双星漩涡",
+      "input": {"version": "v0.7"},
+      "steps": ["检查棋盘稳定、所有路线的最高单步消除和最少通关步数"],
+      "expected": {"result": "11 块，最短 2 步"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-03",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "限步穷举",
+      "title": "交叉航标",
+      "input": {"version": "v0.7"},
+      "steps": ["检查棋盘稳定、所有路线的最高单步消除和最少通关步数"],
+      "expected": {"result": "13 块，最短 2 步"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-04",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "限步穷举",
+      "title": "逆流相遇",
+      "input": {"version": "v0.7"},
+      "steps": ["检查棋盘稳定、所有路线的最高单步消除和最少通关步数"],
+      "expected": {"result": "13 块，最短 3 步"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-05",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "限步穷举",
+      "title": "暗礁蓄势",
+      "input": {"version": "v0.7"},
+      "steps": ["检查棋盘稳定、所有路线的最高单步消除和最少通关步数"],
+      "expected": {"result": "16 块，最短 3 步"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-06",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "限步穷举",
+      "title": "风暴之眼",
+      "input": {"version": "v0.7"},
+      "steps": ["检查棋盘稳定、所有路线的最高单步消除和最少通关步数"],
+      "expected": {"result": "14 块，最短 4 步"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-07",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "状态转换",
+      "title": "三种合击、边界和薄冰",
+      "input": {"version": "v0.7"},
+      "steps": ["同色道具交换，检查边界和冰罩"],
+      "expected": {"result": "合击限杯赛，重叠冰块仅碎冰一次"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-08",
+      "level": "规则",
+      "module": "port-state.js / tide-rules.js",
+      "technique": "状态转换",
+      "title": "练习与金牌存档",
+      "input": {"version": "v0.7"},
+      "steps": ["先练习再夺金，回读存档"],
+      "expected": {"result": "练习不授金，重玩不降纪录，建材不变"},
+      "automation": "node --test port.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CUP-09",
+      "level": "浏览器",
+      "module": "tide-app.js / storm-view.js",
+      "technique": "状态转换",
+      "title": "风暴杯全程与主线恢复",
+      "input": {"version": "v0.7"},
+      "steps": ["暂停主线，练习、撤回、重战六场，再回港、刷新"],
+      "expected": {"result": "6 金持久化，恢复第 2 关并继续获救"},
+      "automation": "node browser-check.cjs --storm-only",
       "status": "PASS"
     }
   ]

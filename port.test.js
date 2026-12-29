@@ -54,3 +54,50 @@ test('REEF-05 从二十关迁移，港口奖励保留，四龟齐聚解锁珊瑚
   old.best[19]=0;
   assert.equal(S.restore(JSON.stringify(old),levels.length).current,19);
 });
+
+for(const l of P.cup)test('CUP-0'+(l.index+1)+' '+l.name+' 穷举可通关路线与单步金牌上限',()=>{
+  assert.equal(l.board.length,30);
+  assert.equal(T.matches(l.board).hit.length,0);
+  let max=0,withFusion=false,min=Infinity;
+  function visit(board,steps,peak,paired){
+    if(T.won(l,board)){
+      min=Math.min(steps,min);max=Math.max(peak,max);
+      if(peak===l.gold&&paired)withFusion=true;
+      return;
+    }
+    if(steps>=l.moves)return;
+    for(const m of T.options(board,false,true)){
+      assert.equal(m.cleared,m.board.split('.').length-board.split('.').length);
+      assert.deepEqual(T.move(board,[...m.action].reverse(),false,true).rounds,m.rounds);
+      visit(m.board,steps+1,Math.max(peak,m.cleared),paired||m.rounds[0].fusion);
+    }
+  }
+  visit(l.board,0,0,false);
+  assert.equal(min,l.par);assert.equal(max,l.gold);assert.ok(withFusion);
+  assert.equal(T.solve(l,l.board,false,l.moves).length,min);
+});
+test('CUP-07 合击独立于主线，同色可合击，边界、冰罩和计分守恒',()=>{
+  const b='.'.repeat(15)+'1a1BCABBACBDADC';
+  assert.equal(T.move(b,[15,17],false,true),null);
+  const c='.'.repeat(15)+'11aBCABBACBDADC';
+  assert.equal(T.move(c,[15,16],false),null);
+  const r=T.move(c,[15,16],false,true).rounds[0];
+  assert.equal(r.fusion,'cross');assert.deepEqual(r.cracked,[17]);
+  assert.equal(r.hit.length,9);
+  assert.equal(T.move(c,[19,20],false,true),null);
+  assert.equal(T.move(P.cup[0].board,[15,20],false,true).rounds[0].fusion,'tide');
+  assert.equal(T.move(P.cup[1].board,[11,12],false,true).rounds[0].fusion,'nova');
+});
+test('CUP-08 练习、夺金、刷新、旧档与主线建材互不干扰',()=>{
+  const s=restore(Array(20).fill(3)),l=P.cup[0];
+  assert.equal(P.medals(s),0);
+  assert.deepEqual(P.record(s,l,15,true),{improved:true,newGold:false});
+  assert.equal(P.medals(s),0);
+  assert.deepEqual(P.record(s,l,15,false),{improved:false,newGold:true});
+  P.record(s,l,8,false);
+  assert.equal(P.medals(s),1);assert.equal(s.cup[0].best,15);
+  assert.equal(P.balance(s),20);
+  assert.deepEqual(P.restore(S.restore(JSON.stringify(s),20)),s);
+  const bad=P.restore({best:[],cup:[{best:-1,gold:true},{best:'11',gold:true}]});
+  assert.equal(P.medals(bad),0);
+});
