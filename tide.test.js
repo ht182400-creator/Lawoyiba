@@ -1,0 +1,107 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const T=require('./tide-rules'),levels=require('./tide-levels');
+for(const [i,l] of levels.entries()){
+  test(l.name+' · 棋盘稳定、三星可达且已是最少步数',()=>{
+    let b=l.board,h=l.hammer;
+    assert.match(b,/^[A-Da-d1-4.]{30}$/);
+    assert.equal(T.count(l,b),0);
+    assert.equal(T.matches(b).hit.length,0);
+    const steps=T.solve(l,b,h,l.moves);
+    assert.equal(steps.length,l.par);
+    for(const action of steps){
+      const next=T.move(b,action,h);
+      assert.ok(next);
+      if(action.length===2)assert.deepEqual(next,T.move(b,[...action].reverse(),h));
+      for(const stage of next.rounds){
+        assert.ok(T.count(l,stage.after)>=T.count(l,stage.before));
+        assert.equal(stage.hit.length-stage.cracked.length+stage.drops.length,stage.before.replaceAll('.','').length);
+        for(let c=0;c<5;c++){
+          const col=[...stage.after].filter((_,i)=>i%5===c).join('');
+          assert.match(col,/^\.*[A-Da-d1-4]*$/);
+        }
+      }
+      assert.equal(T.matches(next.board).hit.length,0);
+      b=next.board;h=next.hammer;
+    }
+    assert.ok(T.count(l,b)>=l.goal);
+  });
+}
+test('首关每种合法起手都有救援进度，且仍可三星',()=>{
+  const l=levels[0],choices=[...T.options(l.board,false)];
+  assert.equal(choices.length,2);
+  for(const choice of choices){
+    assert.equal(T.count(l,choice.board),2);
+    assert.ok(T.solve(l,choice.board,false,1));
+  }
+});
+test('空位、斜角、跨行、同色和没有三连的交换都无效',()=>{
+  for(const action of [[0,1],[16,22],[19,20],[15,16],[15,20],[30,29],[21]]){
+    assert.equal(T.move(levels[0].board,action,false),null);
+  }
+});
+test('四连按换入列，T/L 以交点为中心，五连十字',()=>{
+  const r=T.move(levels[2].board,[22,27],false).rounds[0];
+  assert.deepEqual(r.beams,[{i:22,cross:false}]);
+  assert.equal(T.height(r.after,2),0);
+  const cross=T.move(levels[3].board,[22,23],false).rounds[0];
+  assert.deepEqual(cross.beams,[{i:22,cross:true}]);
+  const five=T.matches('.'.repeat(25)+'AAAAA',[28,23]);
+  assert.deepEqual(five.beams,[{i:28,cross:true}]);
+});
+test('开锤消耗一次，继发四段连消不重复用锤',()=>{
+  const first=T.move(levels[5].board,[22],true);
+  assert.equal(first.hammer,false);
+  assert.equal(T.move(first.board,[15],first.hammer),null);
+  const next=T.move(first.board,[24,29],first.hammer);
+  assert.equal(next.rounds.length,4);
+});
+test('无解时返回空解标记，锤子仍在时允许开路',()=>{
+  const b='.'.repeat(29)+'A',l={balls:[1,1,1,1,1],goal:5};
+  assert.equal(T.solve(l,b,false,2),null);
+  assert.deepEqual(T.solve(l,b,true,1),[[29]]);
+});
+test('薄冰跟随交换，只去冰，再受重力落到底部',()=>{
+  const l=levels[8],step=T.move(l.board,[16,15],true);
+  assert.deepEqual(step.rounds[0].cracked,[15]);
+  assert.equal(step.board[25],'C');
+  assert.equal(T.count(l,step.board),1);
+  assert.equal(step.hammer,true);
+  const smash=T.move(l.board,[16],true);
+  assert.equal(smash.hammer,false);
+  assert.deepEqual(smash.rounds[0].cracked,[]);
+  assert.equal(T.height(smash.board,1),2);
+});
+test('同色交换无效，三个冰罩掉落后可在下一轮继续消除',()=>{
+  const b='.'.repeat(25)+'BAaBC';
+  assert.equal(T.move(b,[26,27],true),null);
+  const next=T.move('.'.repeat(20)+'BCaBCaaCBB',[22,27],false);
+  assert.deepEqual(next.rounds[0].cracked,[25,26,27]);
+  assert.ok(next.rounds[1].hit.includes(25));
+});
+test('珍珠是单颗两点，和金球同列合计三点，不重复计分',()=>{
+  const l=levels[13];
+  assert.equal(T.weight(l,1),3);
+  assert.equal(T.weight(l,2),1);
+  assert.equal(T.count(l,'.'.repeat(25)+'A.AAA'),3);
+  assert.equal(T.count(l,'.'.repeat(25)+'A.A.A'),6);
+});
+test('锤击浮标横扫整行，波及冰罩只去冰，暴露相交只算一次',()=>{
+  const step=T.move('.'.repeat(25)+'B1a3C',[26],true);
+  assert.deepEqual(step.rounds[0].waves,[5]);
+  assert.equal(step.rounds[0].hit.length,5);
+  assert.deepEqual(step.rounds[0].cracked,[27]);
+  assert.equal(step.board,'.'.repeat(27)+'A..');
+});
+test('第十五关连消引爆浮标，第十六关四连穿列触发浮标横扫',()=>{
+  const step=T.move(levels[14].board,[10,15],true);
+  assert.deepEqual(step.rounds[1].waves,[5]);
+  const l=levels[15];
+  let b=l.board,out;
+  for(const action of [[22,27],[16,21],[10,15],[21,26]]){
+    out=T.move(b,action,true);b=out.board;
+  }
+  assert.deepEqual(out.rounds[0].beams,[{i:26,cross:false}]);
+  assert.deepEqual(out.rounds[0].waves,[2]);
+  assert.equal(T.count(l,b),10);
+});

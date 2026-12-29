@@ -1,0 +1,21 @@
+body{background:radial-gradient(ellipse at 50% 25%,#277b92,#103852 60%,#05243b)}
+main{touch-action:none;user-select:none;-webkit-user-select:none}
+main>button{touch-action:none}
+main>button.cell{cursor:grab}
+main>button.cell:active{cursor:grabbing}
+main>button:disabled{cursor:default}
+dialog{padding:4cqw 5cqw;font-size:3.9cqw;max-height:88dvh}
+dialog button{margin-top:2.3cqw;padding:2.6cqw}
+dialog.won{transform:translateY(min(30cqw,15dvh))}
+dialog nav{display:grid;grid-template-columns:1fr 1fr;gap:2.2cqw;margin:3cqw 0 4cqw}
+dialog nav button{display:flex;justify-content:center;align-items:center;flex-direction:column;margin:0;padding:1.7cqw;background:#dff4fc;font-size:3.8cqw;box-shadow:0 3px #acd6e5}
+dialog nav button.current{background:#ffda66;box-shadow:0 3px #efa537}
+nav span{color:#15677b;font-size:3.6cqw;letter-spacing:1px}
+dialog a{display:inline-block;color:#176c87;margin-top:4cqw}
+dialog p{margin:2cqw 0;line-height:1.55}
+dialog .intro{text-align:left;margin:3cqw 0}
+body.night{background:radial-gradient(ellipse at 50% 26%,#3b6287,#20294b 60%,#09172e)}
+.chapters{display:flex;gap:1.2cqw;background:#dbf1fa;border-radius:3cqw;padding:1cqw}
+.chapters button{margin:0;color:#225872;background:transparent;box-shadow:none;padding:2.2cqw 0;font-size:3.4cqw}
+.chapters button[aria-pressed=true]{background:#126282;color:white}
+.chapters+nav button{padding:1.25cqw}

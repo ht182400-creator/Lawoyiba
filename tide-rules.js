@@ -1,0 +1,118 @@
+'use strict';
+const Tide=(()=>{
+  const W=5,H=6,N=W*H;
+  const colors={a:'A',b:'B',c:'C',d:'D',1:'A',2:'B',3:'C',4:'D'};
+  const color=k=>colors[k]||k;
+  const ice=k=>k>='a'&&k<='d',buoy=k=>k>='1'&&k<='4';
+  const weight=(l,c)=>l.balls[c]+Number(l.pearls?.includes(c)??false);
+  function height(b,c){
+    for(let y=0;y<H;y++)if(b[y*W+c]!=='.')return H-y;
+    return 0;
+  }
+  function count(l,b){
+    return l.balls.reduce((sum,n,c)=>sum+(height(b,c)?0:weight(l,c)),0);
+  }
+  function near(a,b){
+    return Number.isInteger(a)&&Number.isInteger(b)&&Math.min(a,b)>=0&&Math.max(a,b)<N&&
+      Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W))===1;
+  }
+  function matches(b,swap=[]){
+    const base=b.replace(/[a-d1-4]/g,color);
+    const groups=[];
+    for(const d of [1,W]){
+      for(let i=0;i<N;i++){
+        if(b[i]==='.'|| (d===1?i%W:i>=W)&&base[i-d]===base[i])continue;
+        const run=[i];
+        for(let j=i+d;j<N&&(d===W||j%W!==0)&&base[j]===base[i];j+=d)run.push(j);
+        if(run.length>=3)groups.push(run);
+      }
+    }
+    const hit=new Set(groups.flat()),beams=[],crosses=new Set();
+    // 十字或拐角聚合到交点。四连的穿透列取换入格，自动连消取偏左/上中格。
+    function beam(i,cross){
+      beams.push({i,cross});
+      for(let j=0;j<N;j++)if(b[j]!=='.'&&(i%W===j%W||cross&&Math.floor(i/W)===Math.floor(j/W)))hit.add(j);
+    }
+    for(let a=0;a<groups.length;a++)for(let b=a+1;b<groups.length;b++){
+      const i=groups[a].find(k=>groups[b].includes(k));
+      if(i!==undefined){crosses.add(i)}
+    }
+    for(const i of crosses)beam(i,true);
+    for(const run of groups){
+      if(run.length<4||run.some(k=>crosses.has(k)))continue;
+      beam(swap.find(k=>run.includes(k))??run[Math.floor((run.length-1)/2)],run.length>=5);
+    }
+    return {hit:[...hit],beams,groups};
+  }
+  function collapse(board,hit,smash){
+    const affected=new Set(hit),waves=new Set(),cracked=[];
+    for(const i of affected)if(buoy(board[i])){
+      const y=Math.floor(i/W);
+      waves.add(y);
+      for(let j=y*W;j<(y+1)*W;j++)if(board[j]!=='.')affected.add(j);
+    }
+    const remaining=board.split(''),after=Array(N).fill('.'),drops=[];
+    for(const j of affected){
+      if(ice(board[j])&&j!==smash){
+        cracked.push(j);remaining[j]=color(board[j]);
+      }else remaining[j]='.';
+    }
+    for(let c=0;c<W;c++){
+      let to=N-W+c;
+      for(let i=to;i>=0;i-=W)if(remaining[i]!=='.'){
+        after[to]=remaining[i];drops.push({i,to});to-=W;
+      }
+    }
+    return {after:after.join(''),drops,hit:[...affected],cracked,waves:[...waves]};
+  }
+  // 步骤只接收已稳定棋盘。单格数组表示一次锤击。
+  function move(b,action,hammer){
+    if(!Array.isArray(action)||![1,2].includes(action.length))return null;
+    const [a,c]=action,smash=action.length===1;
+    if(!Number.isInteger(a)||!b[a]||b[a]==='.')return null;
+    if(smash?!hammer:!near(a,c)||b[c]==='.'||color(b[a])===color(b[c]))return null;
+    const tiles=b.split('');
+    if(!smash)[tiles[a],tiles[c]]=[tiles[c],tiles[a]];
+    let before=tiles.join('');
+    const rounds=[];
+    for(;;){
+      const m=smash&&!rounds.length?{hit:[a],beams:[],groups:[]}:matches(before,rounds.length?[]:action);
+      if(!m.hit.length)break;
+      if(!smash&&!rounds.length&&!m.hit.includes(a)&&!m.hit.includes(c))return null;
+      const step=collapse(before,m.hit,smash&&!rounds.length?a:-1);
+      rounds.push({before,...m,...step});before=step.after;
+    }
+    return rounds.length?{board:before,hammer:!!hammer&&!smash,rounds}:null;
+  }
+  function* options(b,h){
+    for(let i=0;i<N;i++)if(b[i]!=='.'){
+      for(const j of [i+1,i+W]){
+        const step=move(b,[i,j],false);
+        if(step)yield {action:[i,j],...step,hammer:h};
+      }
+    }
+    if(h)for(let i=0;i<N;i++)if(b[i]!=='.')yield {action:[i],...move(b,[i],true)};
+  }
+  // 优先短解，同长度下优先把锤子留到后面。
+  function solve(l,b,h,limit){
+    const memo=new Map();
+    function search(board,hammer,left){
+      if(count(l,board)>=l.goal)return [];
+      if(!left)return null;
+      const key=board+Number(hammer);
+      if((memo.get(key)??0)>=left)return null;
+      for(const next of options(board,hammer)){
+        const tail=search(next.board,next.hammer,left-1);
+        if(tail)return [next.action,...tail];
+      }
+      memo.set(key,left);return null;
+    }
+    for(let i=0;i<=limit;i++){
+      const result=search(b,h,i);
+      if(result)return result;
+    }
+    return null;
+  }
+  return {height,count,near,matches,move,options,solve,color,ice,buoy,weight};
+})();
+if(typeof module!=='undefined')module.exports=Tide;
