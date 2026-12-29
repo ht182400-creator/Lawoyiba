@@ -21,4 +21,5 @@ for(const [n,l] of L.entries()){
   if(Math.min(...moves.map(m=>m.cost))!==l.par)throw Error('复核提示表 '+l.id);
   report.push('| '+[l.id,l.chapter+' · '+l.name,l.tier,l.baskets,l.par+' / '+l.moves,ratio(false),ratio(true),moves.filter(m=>m.cost===l.par).length].join(' | ')+' |');
 }
+report.push('', '[返回文档目录](00_文档目录.md)');
 process.stdout.write(report.join('\n')+'\n');

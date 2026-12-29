@@ -77,6 +77,7 @@ foreach ($file in $sources) {
 # 阶段二：全量单元测试（node:test 内置运行器）
 Invoke-Check -Name '单元测试' -Exe 'node' -Arguments @('--test')
 
+Invoke-Check -Name '文档目录' -Exe 'node' -Arguments @('check-docs.cjs')
 Invoke-Check -Name '提示表' -Exe 'node' -Arguments @('build-hints.cjs','--check')
 Invoke-Check -Name '前端包' -Exe 'node' -Arguments @('bundle.cjs','--check')
 if ($Browser) { Invoke-Check -Name '浏览器' -Exe 'node' -Arguments @('browser-check.cjs') }
