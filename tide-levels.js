@@ -65,4 +65,9 @@ const TideLevels=[
   tip,clue,pearls,targets,start,reserve,split,switchable:!reserve&&!!targets&&i>=17,challenge,clearStars:challenge==='clearStars',
   beacon,turtle:!targets&&['珊瑚海','回声湾','引潮群岛','浮桥湾','星沙群岛'].includes(chapter)
 }));
+// 浏览器直接载入正式关卡时先做能力校验，非法配置不进入游戏。
+if(typeof Tide!=='undefined'){
+  const bad=TideLevels.find(l=>Tide.validate(l).length);
+  if(bad)throw Error('关卡配置不受支持 '+bad.id);
+}
 if(typeof module!=='undefined')module.exports=TideLevels;

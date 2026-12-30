@@ -1554,10 +1554,13 @@ function sync(){
   audioButton.setAttribute('aria-label',muted?'开启声音':'关闭声音');
 }
 function load(n,day=null){
+  const next=day==='cup'?Port.cup[n]:day===null?ls[n]:Port.daily[Port.index(day)];
+  const problems=T.validate(next);
+  if(problems.length){say('关卡配置不受支持：'+problems[0]);return}
   deck.hide();port.hide();
   dailyDay=day;
   if(day===null)checkpoint=null;
-  number=n;level=day==='cup'?Port.cup[n]:day===null?ls[n]:Port.daily[Port.index(day)];board=level.board;hammer=level.hammer;side=level.start;
+  number=n;level=next;board=level.board;hammer=level.hammer;side=level.start;
   theme();
   historySteps=[];anim=null;finished=false;usedHint=false;combo=0;basket=[];
   resetInput();if(day===null){saved.current=n;save()}

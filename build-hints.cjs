@@ -3,6 +3,8 @@
 const T=require('./tide-rules'),levels=require('./tide-levels');
 const fs=require('node:fs');
 function build(l){
+  const problems=T.validate(l);
+  if(problems.length)throw Error(l.name+' 配置不受支持：'+problems.join('；'));
   const seen=new Map(),table={};
   function search(b,h,side,left){
     if(T.won(l,b,side))return 0;

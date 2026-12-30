@@ -19,6 +19,32 @@ const Tide=(()=>{
   /** 暂存中用 -1 表示未派送，2 表示两颗普通球各送一篮。 */
   const dispatch=(l,side)=>l.reserve&&(side===0||side===1||side===2&&l.split);
   const destinations=l=>l.split?[0,1,2]:[0,1];
+  const BOARD_CHARS=/^[A-Ha-d1-4.]{30}$/,CHALLENGES=[null,undefined,'noHammer','clearStars'];
+  /** 校验正式内容的能力边界；返回问题列表，空数组表示当前版本可安全加载与求解。 */
+  function validate(l){
+    const errs=[];
+    if(!l||typeof l!=='object')return ['缺少关卡对象'];
+    if(!BOARD_CHARS.test(l.board??''))errs.push('棋盘必须为 30 格合法字符');
+    if(!Array.isArray(l.balls)||l.balls.length!==W||l.balls.some(n=>!Number.isInteger(n)||n<0))errs.push('球道必须为 5 条非负整数');
+    const pearls=l.pearls||[];
+    if(!Array.isArray(pearls)||pearls.some(c=>!Number.isInteger(c)||c<0||c>=W))errs.push('珍珠列号越界');
+    const tg=l.targets,dual=Array.isArray(tg)&&tg.length===2;
+    if(tg!=null&&tg.length){
+      if(!dual||tg.some(n=>!Number.isSafeInteger(n)||n<=0))errs.push('正式内容仅支持恰好两个正整数目标');
+    }else if(!Number.isSafeInteger(l.goal)||l.goal<=0)errs.push('单篮目标必须为正整数');
+    if(l.reserve){
+      if(!dual)errs.push('暂存槽仅适用于双篮');
+      if(l.start!==-1)errs.push('暂存槽要求 start=-1');
+      if(l.balls?.[2]!==2)errs.push('暂存槽要求第三列恰好两颗普通金球');
+      if(Array.isArray(pearls)&&pearls.includes(2))errs.push('暂存槽的中列不能含珍珠');
+    }
+    if(l.split&&!l.reserve)errs.push('平分仅适用于暂存槽');
+    if(!l.reserve&&dual&&![0,1].includes(l.start))errs.push('双篮分流起点必须为 0 或 1');
+    if(l.beacon!=null&&!(Array.isArray(pearls)&&pearls.includes(l.beacon)))errs.push('灯珠列必须在珍珠列中');
+    if(!CHALLENGES.includes(l.challenge))errs.push('不支持的挑战类型');
+    if(!Number.isSafeInteger(l.par)||l.par<1||!Number.isSafeInteger(l.moves)||l.moves<l.par)errs.push('步数配置异常');
+    return errs;
+  }
   /** 按已清空的列计算两个篮子的实际配重，多余点数不跨篮。 */
   function loads(l,b,side=l.start){
     const totals=[0,0];
@@ -31,11 +57,20 @@ const Tide=(()=>{
     }
     return totals;
   }
+  /** 判胜前核对目标数与已释放配重守恒，防止越界目标被漏检或配重凭空消失。 */
   function won(l,b,side=l.start){
-    if(l.reserve&&(height(b,2)||!dispatch(l,side)))return false;
+    if(l.targets&&l.targets.length!==2)return false;
+    if(l.reserve&&(!l.targets||l.start!==-1||height(b,2)||!dispatch(l,side)))return false;
+    if(l.split&&!l.reserve)return false;
     if(l.clearStars&&starsLeft(b))return false;
     if(l.beacon!=null&&height(b,l.beacon))return false;
-    return l.targets?loads(l,b,side).every((n,i)=>n>=l.targets[i]):count(l,b)>=l.goal;
+    if(!l.targets)return count(l,b)>=l.goal;
+    if(l.targets.length!==2||![0,1].includes(side)&&!(l.reserve&&side===2&&l.split))return false;
+    const totals=loads(l,b,side);
+    let released=0;
+    for(let c=0;c<W;c++)if(!height(b,c))released+=weight(l,c);
+    if(totals[0]+totals[1]!==released)return false;
+    return totals.every((n,i)=>n>=l.targets[i]);
   }
   function routes(l,b,side=l.start){
     if(l.reserve)return [...new Set([side,...destinations(l)])].filter(i=>dispatch(l,i));
@@ -172,6 +207,6 @@ const Tide=(()=>{
     }
     return null;
   }
-  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations};
+  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations,validate};
 })();
 if(typeof module!=='undefined')module.exports=Tide;

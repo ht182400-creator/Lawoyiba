@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.11",
+  "version": "v0.11.1",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 138,"gap": 1,"total": 139},
+  "caseCount": {"automated": 145,"gap": 1,"total": 146},
   "cases": [
     {
       "id": "ORG-01",
@@ -2165,6 +2165,90 @@
         "result": "第 41、49 关三星，领建材后刷新保持，图鉴与任务四种视口可用"
       },
       "automation": "node browser-check.cjs --home-only",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-01",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "边界值 + 反例复现",
+      "title": "正式内容能力校验",
+      "input": {"version": "v0.11.1"},
+      "steps": ["主线 60 关、每日 7 题与风暴杯 6 场逐一校验","断言 Tide.validate 返回空数组"],
+      "expected": {"result": "全部通过"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-02",
+      "level": "单元",
+      "module": "tide-rules.js / build-hints.cjs",
+      "technique": "边界值 + 反例复现",
+      "title": "三篮目标漏检防护",
+      "input": {"version": "v0.11.1"},
+      "steps": ["构造三篮与单元素目标配置","校验、判胜与求解"],
+      "expected": {"result": "目录可登记 3 篮，构建前拒绝；won 为 false，solve 为 null"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-03",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "边界值 + 反例复现",
+      "title": "非法暂存与分流配置",
+      "input": {"version": "v0.11.1"},
+      "steps": ["孤立 split、无 reserve 的 split、start 非 -1、中列非两颗普通球、中列含珍珠","逐一校验与判胜"],
+      "expected": {"result": "均被拒绝且不判胜"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-04",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "边界值 + 反例复现",
+      "title": "珍珠灯珠与步数异常",
+      "input": {"version": "v0.11.1"},
+      "steps": ["棋盘长度或字符、球道数、珍珠列、灯珠列、挑战类型、步数异常","逐一校验"],
+      "expected": {"result": "均被拒绝"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-05",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "边界值 + 反例复现",
+      "title": "双篮合成落球守恒",
+      "input": {"version": "v0.11.1"},
+      "steps": ["双篮关 32 种列清空组合与合法方向","核对两篮配重加暂存与已释放配重"],
+      "expected": {"result": "总量守恒，未派送不判胜"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-06",
+      "level": "单元",
+      "module": "progression.js / capability.test.js",
+      "technique": "边界值 + 反例复现",
+      "title": "目录容量样本隔离",
+      "input": {"version": "v0.11.1"},
+      "steps": ["100 关 3 篮元数据样本","生成目录"],
+      "expected": {"result": "仍生成 15 页目录"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-07",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "边界值 + 反例复现",
+      "title": "浏览器载入前拦截",
+      "input": {"version": "v0.11.1"},
+      "steps": ["vm 注入非法三篮正式关卡","载入关卡数据"],
+      "expected": {"result": "抛出关卡配置不受支持"},
+      "automation": "node --test capability.test.js",
       "status": "PASS"
     }
   ]
