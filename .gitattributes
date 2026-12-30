@@ -1,0 +1,12 @@
+# 前端源文件、构建产物及离线包内容在所有平台使用同一换行符。
+*.js   text eol=lf
+*.cjs  text eol=lf
+*.mjs  text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.json text eol=lf
+*.ps1  text eol=crlf
+*.cmd  text eol=crlf
+*.zip  binary
+*.png  binary
+*.mp4  binary

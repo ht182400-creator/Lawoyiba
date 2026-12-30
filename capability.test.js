@@ -39,7 +39,10 @@ test('CAP-03 非法暂存与分流配置被拒绝',()=>{
   ];
   for(const l of bad){
     assert.notEqual(T.validate(l).length,0,l.name+' 应被拒绝');
-    assert.equal(T.won(l,empty),false);
+    for(const d of [-1,0,1,2]){
+      assert.equal(T.won(l,empty,d),false);
+      assert.equal(T.solve(l,l.board,true,l.moves,d),null);
+    }
   }
   assert.deepEqual(T.validate(reserve),[]);
   assert.deepEqual(T.validate(split),[]);
@@ -51,6 +54,7 @@ test('CAP-04 珍珠、灯珠、挑战类型与步数异常被拒绝',()=>{
     sample({board:'A'.repeat(29)+'Z'}),
     sample({balls:[2,1,2,1]}),
     sample({pearls:[5]}),
+    sample({pearls:null}),
     sample({beacon:2}),
     sample({challenge:'turbo'}),
     sample({par:0})
@@ -90,5 +94,38 @@ test('CAP-07 浏览器载入正式关卡前拦截非法配置',()=>{
       '].map(([id,chapter',
       ",['bay-9999','测试','入门','非法三篮','A'.repeat(30),'21212',5,2,'','',[],[2,2,1]]].map(([id,chapter"
     );
-  assert.throws(()=>vm.runInNewContext(code,{}),/关卡配置不受支持 bay-9999/);
+  const issues=vm.runInNewContext(code+'\nTideLevelIssues',{}, {timeout:2000});
+  assert.equal(issues.size,1);
+  assert.match(issues.get('bay-9999'),/两个正整数目标/);
+});
+
+test('CAP-08 空球道没有珍珠奖励，重复珍珠、空灯珠均拒绝',()=>{
+  const l=sample({balls:[1,0,2,1,1]},levels[12]);
+  const b=[[15,16],[27,28],[18,19]].reduce((b,a)=>T.move(b,a,true).board,l.board);
+  assert.equal(T.weight(l,1),0);
+  assert.equal(T.count(l,b),4);
+  for(const bad of [l,{...l,beacon:1},{...levels[12],pearls:[1,1,3]}]){
+    assert.ok(T.validate(bad).length);
+    assert.equal(T.won(bad,empty),false);
+    assert.equal(T.solve(bad,bad.board,true,bad.moves),null);
+  }
+  assert.deepEqual(T.validate({...l,pearls:[3]}),[]);
+  assert.ok(T.won(levels[12],b));
+});
+test('CAP-09 目标类型、数值和声明篮数必须匹配',()=>{
+  for(const targets of [[],{},'',false,0,'22',[0,1],[2,-1],[2,1.5],[1,,],['2',2]]){
+    const l=sample({targets});
+    assert.ok(T.validate(l).length);assert.equal(T.won(l,empty,0),false);
+  }
+  for(const l of [sample({baskets:1}),sample({baskets:3}),sample({baskets:2},levels[0]),sample({goal:100})]){
+    assert.ok(T.validate(l).length);assert.equal(T.won(l,empty,0),false);
+  }
+  for(const targets of [null,undefined])assert.deepEqual(T.validate(sample({targets},levels[0])),[]);
+});
+test('CAP-10 第 41 关真实两步后，非法暂存不能靠指定方向获胜',()=>{
+  const l=levels[40],b=T.move(T.move(l.board,[22,27],true).board,[28],true).board;
+  assert.ok(T.won(l,b,0));
+  for(const patch of [{balls:[2,1,3,1,2]},{pearls:[1,2,3]}]){
+    for(const d of [-1,0,1,2])assert.equal(T.won({...l,...patch},b,d),false);
+  }
 });

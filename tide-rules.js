@@ -6,7 +6,7 @@ const Tide=(()=>{
   const ice=k=>k>='a'&&k<='d',buoy=k=>k>='1'&&k<='4';
   const star=k=>k>='E'&&k<='H';
   const starsLeft=b=>[...b].filter(star).length;
-  const weight=(l,c)=>l.balls[c]+Number(l.pearls?.includes(c)??false);
+  const weight=(l,c)=>l.balls[c]+Number(l.balls[c]>0&&Array.isArray(l.pearls)&&l.pearls.includes(c));
   function height(b,c){
     for(let y=0;y<H;y++)if(b[y*W+c]!=='.')return H-y;
     return 0;
@@ -20,27 +20,49 @@ const Tide=(()=>{
   const dispatch=(l,side)=>l.reserve&&(side===0||side===1||side===2&&l.split);
   const destinations=l=>l.split?[0,1,2]:[0,1];
   const BOARD_CHARS=/^[A-Ha-d1-4.]{30}$/,CHALLENGES=[null,undefined,'noHammer','clearStars'];
-  /** 校验正式内容的能力边界；返回问题列表，空数组表示当前版本可安全加载与求解。 */
-  function validate(l){
-    const errs=[];
-    if(!l||typeof l!=='object')return ['缺少关卡对象'];
-    if(!BOARD_CHARS.test(l.board??''))errs.push('棋盘必须为 30 格合法字符');
-    if(!Array.isArray(l.balls)||l.balls.length!==W||l.balls.some(n=>!Number.isInteger(n)||n<0))errs.push('球道必须为 5 条非负整数');
-    const pearls=l.pearls||[];
-    if(!Array.isArray(pearls)||pearls.some(c=>!Number.isInteger(c)||c<0||c>=W))errs.push('珍珠列号越界');
-    const tg=l.targets,dual=Array.isArray(tg)&&tg.length===2;
-    if(tg!=null&&tg.length){
-      if(!dual||tg.some(n=>!Number.isSafeInteger(n)||n<=0))errs.push('正式内容仅支持恰好两个正整数目标');
-    }else if(!Number.isSafeInteger(l.goal)||l.goal<=0)errs.push('单篮目标必须为正整数');
-    if(l.reserve){
-      if(!dual)errs.push('暂存槽仅适用于双篮');
-      if(l.start!==-1)errs.push('暂存槽要求 start=-1');
-      if(l.balls?.[2]!==2)errs.push('暂存槽要求第三列恰好两颗普通金球');
-      if(Array.isArray(pearls)&&pearls.includes(2))errs.push('暂存槽的中列不能含珍珠');
+  const positive=n=>Number.isSafeInteger(n)&&n>0;
+  /** 只检查配重相关约束，供正式关卡、判胜及仅有目标的求解样本共用。 */
+  function deliveryError(l){
+    const {balls,pearls=[],targets:tg}=l,dual=tg!=null;
+    if(!Array.isArray(balls)||balls.length!==W)return '球道必须为 5 条非负整数';
+    let total=0;
+    for(const n of balls){
+      if(!Number.isSafeInteger(n)||n<0)return '球道必须为 5 条非负整数';
+      total+=n;
     }
-    if(l.split&&!l.reserve)errs.push('平分仅适用于暂存槽');
-    if(!l.reserve&&dual&&![0,1].includes(l.start))errs.push('双篮分流起点必须为 0 或 1');
-    if(l.beacon!=null&&!(Array.isArray(pearls)&&pearls.includes(l.beacon)))errs.push('灯珠列必须在珍珠列中');
+    if(!Array.isArray(pearls))return '珍珠列必须是数组';
+    let seen=0;
+    for(const c of pearls){
+      if(!Number.isInteger(c)||c<0||c>=W)return '珍珠列号越界';
+      if(seen&(1<<c))return '珍珠列不能重复';
+      if(!balls[c])return '无球的列不能放置珍珠';
+      seen|=1<<c;total++;
+    }
+    if(l.beacon!=null&&!pearls.includes(l.beacon))return '灯珠列必须在珍珠列中';
+    if(dual){
+      if(!Array.isArray(tg)||tg.length!==2||!positive(tg[0])||!positive(tg[1]))return '正式内容仅支持恰好两个正整数目标';
+      if(l.goal!==tg[0]+tg[1])return '双篮总目标必须等于两篮目标之和';
+    }else if(!positive(l.goal))return '单篮目标必须为正整数';
+    if(l.baskets!==undefined&&l.baskets!==(dual?2:1))return '篮数与计分目标不一致';
+    if(!Number.isSafeInteger(total)||l.goal>total)return '目标超过可用配重';
+    if((l.reserve!==undefined&&typeof l.reserve!=='boolean')||(l.split!==undefined&&typeof l.split!=='boolean'))return '暂存和平分必须是布尔值';
+    if(l.reserve){
+      if(!dual)return '暂存槽仅适用于双篮';
+      if(l.start!==-1||l.switchable)return '暂存槽要求 start=-1 且不能预先换向';
+      if(balls[2]!==2||pearls.includes(2))return '暂存槽要求第三列恰好两颗普通金球';
+    }else{
+      if(l.split)return '平分仅适用于暂存槽';
+      if(dual&&l.start!==0&&l.start!==1)return '双篮分流起点必须为 0 或 1';
+    }
+    return '';
+  }
+  /** 验证关卡配置。棋盘稳定性与最短解由构建及逐关测试另行检查。 */
+  function validate(l){
+    if(!l||typeof l!=='object')return ['缺少关卡对象'];
+    const errs=[];
+    if(typeof l.board!=='string'||!BOARD_CHARS.test(l.board))errs.push('棋盘必须为 30 格合法字符');
+    const issue=deliveryError(l);
+    if(issue)errs.push(issue);
     if(!CHALLENGES.includes(l.challenge))errs.push('不支持的挑战类型');
     if(!Number.isSafeInteger(l.par)||l.par<1||!Number.isSafeInteger(l.moves)||l.moves<l.par)errs.push('步数配置异常');
     return errs;
@@ -59,13 +81,12 @@ const Tide=(()=>{
   }
   /** 判胜前核对目标数与已释放配重守恒，防止越界目标被漏检或配重凭空消失。 */
   function won(l,b,side=l.start){
-    if(l.targets&&l.targets.length!==2)return false;
-    if(l.reserve&&(!l.targets||l.start!==-1||height(b,2)||!dispatch(l,side)))return false;
-    if(l.split&&!l.reserve)return false;
+    if(deliveryError(l))return false;
+    if(l.reserve&&(height(b,2)||!dispatch(l,side)))return false;
     if(l.clearStars&&starsLeft(b))return false;
     if(l.beacon!=null&&height(b,l.beacon))return false;
     if(!l.targets)return count(l,b)>=l.goal;
-    if(l.targets.length!==2||![0,1].includes(side)&&!(l.reserve&&side===2&&l.split))return false;
+    if(!l.reserve&&side!==0&&side!==1)return false;
     const totals=loads(l,b,side);
     let released=0;
     for(let c=0;c<W;c++)if(!height(b,c))released+=weight(l,c);
@@ -189,6 +210,7 @@ const Tide=(()=>{
   }
   // 优先短解，同长度下优先把锤子留到后面。
   function solve(l,b,h,limit,side=l.start){
+    if(deliveryError(l))return null;
     const memo=new Map();
     function search(board,hammer,left){
       if(won(l,board,side))return [];

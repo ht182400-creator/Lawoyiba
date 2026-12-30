@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.11.1",
+  "version": "v0.11.2",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 145,"gap": 1,"total": 146},
+  "caseCount": {"automated": 149,"gap": 1,"total": 150},
   "cases": [
     {
       "id": "ORG-01",
@@ -2197,8 +2197,8 @@
       "module": "tide-rules.js / capability.test.js",
       "technique": "边界值 + 反例复现",
       "title": "非法暂存与分流配置",
-      "input": {"version": "v0.11.1"},
-      "steps": ["孤立 split、无 reserve 的 split、start 非 -1、中列非两颗普通球、中列含珍珠","逐一校验与判胜"],
+      "input": {"version": "v0.11.2"},
+      "steps": ["孤立 split、无 reserve 的 split、start 非 -1、中列非两颗普通球、中列含珍珠","逐一校验，使用 -1、0、1、2 四个方向验证判胜和求解"],
       "expected": {"result": "均被拒绝且不判胜"},
       "automation": "node --test capability.test.js",
       "status": "PASS"
@@ -2209,7 +2209,7 @@
       "module": "tide-rules.js / capability.test.js",
       "technique": "边界值 + 反例复现",
       "title": "珍珠灯珠与步数异常",
-      "input": {"version": "v0.11.1"},
+      "input": {"version": "v0.11.2"},
       "steps": ["棋盘长度或字符、球道数、珍珠列、灯珠列、挑战类型、步数异常","逐一校验"],
       "expected": {"result": "均被拒绝"},
       "automation": "node --test capability.test.js",
@@ -2245,10 +2245,58 @@
       "module": "tide-rules.js / tide-levels.js",
       "technique": "边界值 + 反例复现",
       "title": "浏览器载入前拦截",
-      "input": {"version": "v0.11.1"},
+      "input": {"version": "v0.11.2"},
       "steps": ["vm 注入非法三篮正式关卡","载入关卡数据"],
-      "expected": {"result": "抛出关卡配置不受支持"},
+      "expected": {"result": "按 ID 标记一张异常关卡，保留全部关号，脚本继续载入"},
       "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-08",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与异常输入",
+      "title": "空球道与重复珍珠",
+      "input": {"version": "v0.11.2"},
+      "steps": ["重放第 13 关第二列无球样本，检查重复列及空灯珠"],
+      "expected": {"result": "实际 4 点，不能获胜，非法配置无解"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-09",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与异常输入",
+      "title": "目标和篮数一致",
+      "input": {"version": "v0.11.2"},
+      "steps": ["检查空数组、对象、空串、错误数字、篮数和总目标不一致"],
+      "expected": {"result": "仅无目标数组的单篮或合法双篮通过"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-10",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与异常输入",
+      "title": "暂存后显式指定方向",
+      "input": {"version": "v0.11.2"},
+      "steps": ["第 41 关交换 53→63 再锤 64，改变中列球数或珍珠位置"],
+      "expected": {"result": "正常向左获胜，非法配置的全部方向都不能获胜"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-11",
+      "level": "浏览器",
+      "module": "tide-app.js / chart.js / browser-check.cjs",
+      "technique": "状态转换与异常输入",
+      "title": "异常关卡恢复",
+      "input": {"version": "v0.11.2"},
+      "steps": ["浏览器临时替换第 13、17、41 关，测试直达、首页、地图、旧档、棋盘续玩和恢复原配置"],
+      "expected": {"result": "无脚本异常，坏关不写档，原局可三星，原关号恢复可玩"},
+      "automation": "node browser-check.cjs --recovery-only",
       "status": "PASS"
     }
   ]

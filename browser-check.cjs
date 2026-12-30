@@ -411,8 +411,55 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await page.emulateMedia({reducedMotion:'no-preference'});
       assert.deepEqual(errors,[]);log('PASS HOME-01 dispatch, return, undo, wrong last choice, split, tasks, migration and album');
     }
+    // 使用隔离页面替换响应，保持磁盘棋盘和玩家存档不变。
+    async function recoveryCheck(){
+      const testPage=await b.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+      testPage.setDefaultTimeout(5000);
+      testPage.on('pageerror',e=>errors.push(String(e)));
+      const click=name=>testPage.getByRole('button',{name,exact:typeof name==='string'}).tap();
+      const saved=()=>testPage.evaluate(()=>localStorage.getItem('seal.tide.v2'));
+      const panel=testPage.locator('dialog[open]');
+      const file='**/tide-levels.js';
+      await testPage.route(file,async route=>{
+        const res=await route.fetch();
+        const body=(await res.text()).replace("'11211',5,3,'粉色珍珠","'10211',5,3,'粉色珍珠")
+          .replace('[],[2,2],0]','[],[2,2,1],0]').replace('[1,3],[5,2],-1,null,null,true,false]', '[1,3],[],-1,null,null,true,false]');
+        await route.fulfill({response:res,body});
+      });
+      await testPage.goto(origin+'tide.html#17');
+      assert.match(await panel.innerText(),/两个正整数目标/);
+      assert.equal(await saved(),null);
+      await click('返回首页');await click('航海图');await click(/双舟港/);
+      assert.ok(await testPage.getByRole('button',{name:/17 · 双舟初遇/}).isDisabled());
+      await click(/18 · 岔流口/);
+      const before=await saved();
+      await testPage.goto(origin+'tide.html#13');
+      assert.match(await panel.innerText(),/无球的列/);
+      await click('返回当前页面');assert.equal(await saved(),before);
+      await testPage.evaluate(()=>{const k='seal.tide.v2',s=JSON.parse(localStorage.getItem(k));
+        s.currentId='bay-0041';s.bestById['bay-0001']=3;localStorage.setItem(k,JSON.stringify(s))});
+      const old=await saved();await testPage.reload();
+      assert.match(await panel.innerText(),/两个正整数目标/);
+      assert.equal(await saved(),old);
+      await testPage.keyboard.press('Escape');
+      assert.equal(JSON.parse(await saved()).bestById['bay-0001'],3);
+      await testPage.goto(origin+'tide.html#1');
+      const press=i=>testPage.locator('.cell').nth(i).press('Enter');
+      await press(17);await press(18);
+      await testPage.waitForFunction(()=>!document.querySelector('[aria-label="提示"]').disabled);
+      await testPage.goto(origin+'tide.html#17');await click('返回当前页面');
+      await press(25);await press(26);
+      assert.match(await panel.innerText(),/★★★/);
+      await testPage.unroute(file);await testPage.reload();
+      await testPage.goto(origin+'tide.html#17');
+      assert.match(await testPage.locator('#status').innerText(),/双舟初遇/);
+      await testPage.close();assert.deepEqual(errors,[]);
+      log('PASS CAP-11 isolated invalid level, safe startup, map, resume, old save and reload');
+    }
+    if(process.argv.includes('--recovery-only')){await recoveryCheck();return}
     if(process.argv.includes('--home-only')){await homeCheck();return}
     if(!process.argv.includes('--journey-only')){
+    await recoveryCheck();
     await homeCheck();
     await effectsCheck();
     await islandCheck();

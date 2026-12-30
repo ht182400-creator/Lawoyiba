@@ -104,10 +104,28 @@ function sync(){
   for(const b of [guide,menu,tool,restart,home])b.disabled=!!anim||finished;
   audioButton.setAttribute('aria-label',muted?'开启声音':'关闭声音');
 }
+// 失败时尚未必有棋盘，不能调用依赖 level 的 say，也不能误存失败关号。
+function unavailable(next,reason){
+  const valid=i=>ls[i]&&!TideLevelIssues.has(ls[i].id);
+  const fallback=valid(saved.current)?saved.current:ls.findIndex((_,i)=>valid(i));
+  const keep=level&&!finished;
+  const back=()=>{
+    if(!keep)load(fallback);
+    else if(dailyDay!==null)visitPort();
+    deck.show();
+  };
+  const actions=fallback<0?[['重新加载',()=>location.reload()]]:[
+    keep?['返回当前页面',()=>{}]:['打开第 '+(fallback+1)+' 关',()=>load(fallback)],
+    ['返回首页',back]
+  ];
+  openPanel(next?.name||'救援航线','本关暂不可用',reason+'。已获得的星星和奖励会保留。',actions);
+  dialog.oncancel=e=>{e.preventDefault();dialog.querySelector('button').click()};
+  return false;
+}
 function load(n,day=null){
   const next=day==='cup'?Port.cup[n]:day===null?ls[n]:Port.daily[Port.index(day)];
   const problems=T.validate(next);
-  if(problems.length){say('关卡配置不受支持：'+problems[0]);return}
+  if(problems.length)return unavailable(next,problems[0]);
   deck.hide();port.hide();
   dailyDay=day;
   if(day===null)checkpoint=null;
@@ -121,7 +139,7 @@ function load(n,day=null){
   if(level===ls[20])hinted=[17,22];
   if(level.id==='bay-0025')hinted=[18,19];
   if(level.storm&&n<2)hinted=n?[11,12]:[15,20];
-  say(level.tip);sync();
+  say(level.tip);sync();return true;
 }
 function rewind(){
   if(anim||!historySteps.length)return;
@@ -447,7 +465,7 @@ function settleTide(){
       saved.best[number]=Math.max(saved.best[number],stars);
       const earned=Voyage.record(saved,ls,number,stars,Port.day());
       const badge=first&&ls.every((l,i)=>l.chapter!==level.chapter||saved.best[i]);
-      if(!last)saved.current=number+1;save();
+      if(!last&&!TideLevelIssues.has(ls[number+1].id))saved.current=number+1;save();
       const reefOpen=first&&level.chapter==='珊瑚海'&&Port.reefOpen(saved);
       const unlock=newStar&&Port.ornaments.find(([,threshold])=>Port.stars(saved)===threshold);
       const lamp=first&&level.beacon!=null?(Port.lamps(saved)===8?'灯船已点亮！':'灯船 '+Port.lamps(saved)+'/8'):'';
@@ -935,7 +953,7 @@ function scene(t,dt){
 const deck=createVoyageView(view,saved,{slot,reef,penguin,save,openPanel,load,map,visitPort,
   resume,port,resetInput,storage:()=>storageOK,active:()=>historySteps.length>0});
 function tick(now){
-  if(deck.open){deck.draw(fx.reduce.matches?0:now*.001);requestAnimationFrame(tick);return}
+  if(!level||deck.open){deck.draw(fx.reduce.matches?0:now*.001);requestAnimationFrame(tick);return}
   if(port.open){port.scene(now*.001);requestAnimationFrame(tick);return}
   // 系统减少动态效果模式下保留操作结果与文字反馈，省去中间演出。
   if(fx.reduce.matches&&anim)settleTide();
@@ -958,15 +976,18 @@ function followLink(){
   const rank=location.hash==='#rank',harbor=rank||location.hash==='#port';
   const n=front||harbor||cup?saved.current:Number(location.hash.slice(1))-1;
   if(!Number.isInteger(n)||!ls[n])return false;
-  dialog.close();load(n);if(front)deck.show();if(harbor)visitPort();if(rank)ranking();
-  if(cup){if(cup[1])startCup(Number(cup[1])-1);else cupList()}
+  dialog.close();
+  if(load(n)){
+    if(front)deck.show();if(harbor)visitPort();if(rank)ranking();
+    if(cup){if(cup[1])startCup(Number(cup[1])-1);else cupList()}
+  }
   try{history.replaceState({deck:front},'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
   return true;
 }
 window.addEventListener('hashchange',followLink);
 if(!followLink()){
   const front=history.state?.deck!==false;
-  load(saved.current);if(front)deck.show();
+  if(load(saved.current)&&front)deck.show();
 }
 requestAnimationFrame(tick);
 })();

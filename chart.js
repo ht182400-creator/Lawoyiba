@@ -1,6 +1,7 @@
 'use strict';
 const Chart=(()=>{
-  const catalog=Progression.catalog(TideLevels);
+  // 仅为无效关保留地图位置，不能把畸形篮数传给目录，也不能改变关号。
+  const catalog=Progression.catalog(TideLevels.map(l=>TideLevelIssues.has(l.id)?{...l,baskets:1}:l));
   const pages=catalog.pages,chapters=catalog.chapters;
   const chapterOf=n=>catalog.find(TideLevels[n].id).page;
   const next=n=>{
@@ -124,6 +125,7 @@ const Chart=(()=>{
       if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');
       const sub=document.createElement('span');
       sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.beacon!=null?'灯珠 ':l.split?'分球 ':l.reserve?'暂存 ':l.tier+' ')+l.par+'步';
+      if(TideLevelIssues.has(l.id)){el.disabled=true;sub.textContent='暂不可用'}
       el.appendChild(sub);nav.appendChild(el);el.onclick=()=>{dialog.close();load(i)};
     });
     tabs.after(nav);
