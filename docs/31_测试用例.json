@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.12.1",
+  "version": "v0.12.2",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 165,"gap": 1,"total": 166},
+  "caseCount": {"automated": 166,"gap": 1,"total": 167},
   "cases": [
     {
       "id": "ORG-01",
@@ -2489,6 +2489,18 @@
       "steps": ["移除开关与篮数，注入越界教学起手或重复槽位"],
       "expected": {"result": "配置编译阶段拒绝，防止按位置推断"},
       "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "INPUT-01",
+      "level": "浏览器",
+      "module": "tide-app.js / browser-check.cjs",
+      "technique": "边界值与跨帧手势",
+      "title": "空格起手拖动不打断绘制",
+      "input": {"version": "v0.12.2","level": 6,"actions": [[12],[12,17]]},
+      "steps": ["清空中列，从空格拖向邻格并停留两帧","分别用鼠标、触控和触控取消复验","执行合法交换与撤回，重走三星解，复验第 1、17 关"],
+      "expected": {"result": "无脚本异常，误触不扣步，原选中保留，交换撤回与结算可用"},
+      "automation": "node browser-check.cjs --input-only",
       "status": "PASS"
     }
   ]

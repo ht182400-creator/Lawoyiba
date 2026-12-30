@@ -516,13 +516,15 @@ function settleTide(){
   sync();
 }
 function mapAfterWin(){load(number,null,()=>map())}
+// 禁用的空格仍可能收到 pointerdown。只有两个实际方块才能进入交换预览。
+const occupied=(b,i)=>!!b?.[i]&&b[i]!=='.';
 function pointerMove(e){
   if(!drag||e.pointerId!==drag.id)return;
   const factor=420/$('canvas').getBoundingClientRect().width;
   const dx=(e.clientX-drag.x)*factor,dy=(e.clientY-drag.y)*factor;
   const dist=Math.max(Math.abs(dx),Math.abs(dy)),i=drag.i;
   const j=i+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):5*Math.sign(dy));
-  drag.moved=dist>9;drag.to=drag.moved&&T.near(i,j)&&board[j]!=='.'?j:null;
+  drag.moved=dist>9;drag.to=drag.moved&&occupied(board,i)&&T.near(i,j)&&occupied(board,j)?j:null;
   drag.frac=drag.to!==null?clamp(dist/48):0;
   if(drag.last!==drag.to){
     drag.last=drag.to;
@@ -538,7 +540,7 @@ for(let i=0;i<30;i++){
   // 触屏松手后才可能触发上一个按钮的 blur，不能关掉新格子的说明。
   b.onblur=()=>{if(tipOwner===i)hideTileTip()};
   b.onpointerdown=e=>{
-    if(e.button!==0||!e.isPrimary||drag||anim||finished)return;
+    if(b.disabled||!occupied(board,i)||e.button!==0||!e.isPrimary||drag||anim||finished)return;
     b.setPointerCapture(e.pointerId);drag={i,id:e.pointerId,x:e.clientX,y:e.clientY,frac:0,to:null};
   };
   b.onpointermove=pointerMove;
@@ -670,6 +672,7 @@ function cargo(c,k,x,y,s=1){
   (k===0&&level.pearls.includes(c)?pearl:ball)(x,y,s);
 }
 function drawBoard(t,b,pair,f,r,u){
+  if(pair&&(!occupied(b,pair[0])||!occupied(b,pair[1])))pair=null;
   const q=clamp(u/.23),fall=clamp((u-.20)/.29);
   if(r){
     if(q<1){

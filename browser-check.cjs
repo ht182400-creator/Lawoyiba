@@ -32,6 +32,48 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       else for(const i of a)await cell(i).tap();
       await stop();
     }
+    // 在空格按住并跨帧移动。只有瞬间按下和松开时，旧版可能来不及绘制错误的预览。
+    async function emptyDragCheck(){
+      const point=async i=>{
+        const {x,y,width,height}=await cell(i).boundingBox();
+        return {x:x+width/2,y:y+height/2};
+      };
+      const frames=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+      const fromEmpty=async(i,j,mouse,cancel=false)=>{
+        assert.ok(await cell(i).isDisabled());assert.ok(await cell(j).isEnabled());
+        const before=await status(),a=await point(i),d=await point(j);
+        const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+        if(mouse){
+          await page.mouse.move(a.x,a.y);await page.mouse.down();
+          await page.mouse.move(d.x,d.y,{steps:3});await frames();await page.mouse.up();
+        }else{
+          await send('touchStart',[a]);await send('touchMove',[d]);await frames();
+          await send(cancel?'touchCancel':'touchEnd',[]);
+        }
+        await frames();assert.deepEqual(errors,[]);assert.equal(await status(),before);
+      };
+      await go(6);
+      await play([12]);await play([12,17]);
+      assert.match(await status(),/潮声洞，剩余2步，入篮1/);
+      await fromEmpty(17,18,true);await fromEmpty(17,16,false);
+      await fromEmpty(17,18,false,true);
+      await snap('empty-drag-fixed');
+      await play([23,28],true);
+      if(await page.locator('dialog').isVisible())await btn('撤回上一步');else await btn('撤回');
+      assert.match(await status(),/剩余2步，入篮1/);
+      await btn('撤回');await btn('撤回');
+      assert.match(await status(),/剩余4步，入篮0/);
+      await play([22]);await play([24,29],true);await play([15,16]);
+      assert.equal(await page.locator('.award-stars .earned').count(),3);
+      await go(1);await cell(17).tap();
+      await fromEmpty(12,17,true);await cell(18).tap();await stop();
+      assert.match(await status(),/剩余2步/);
+      await go(17);await fromEmpty(12,17,false);
+      await play([20,21],true);assert.match(await status(),/海豹2.2/);
+      assert.deepEqual(errors,[]);
+      log('PASS INPUT-01 empty mouse and touch drag, cancel, undo, level 6 three stars, selection and dual baskets');
+    }
+    if(process.argv.includes('--input-only')){await emptyDragCheck();return}
     // 独立进行无鼠标通关，逐关轮换屏幕，检查结算按钮实际可达。
     if(process.argv.includes('--keyboard-only')){
       const key=async name=>{await page.getByRole('button',{name,exact:typeof name==='string'}).press('Enter');await ready()};
@@ -534,6 +576,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     if(process.argv.includes('--recovery-only')){await recoveryCheck();return}
     if(process.argv.includes('--home-only')){await homeCheck();return}
     if(!process.argv.includes('--journey-only')){
+    await emptyDragCheck();
     await recoveryCheck();
     await packCheck();
     await homeCheck();

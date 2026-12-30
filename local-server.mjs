@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
-const HOST='127.0.0.1', VERSION='0.12.1';
+const HOST='127.0.0.1', VERSION='0.12.2';
 const mime={html:'text/html',css:'text/css',js:'text/javascript'};
 const log=(level,text)=>process.stderr.write('['+new Date().toISOString()+'] '+level+' '+text+'\n');
 /** 为两个试玩入口提供独立的文件清单，测试可绑定系统分配的临时端口。 */
