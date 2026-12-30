@@ -50,7 +50,7 @@ test('REEF-05 从二十关迁移，港口奖励保留，四龟齐聚解锁珊瑚
   assert.equal(s.current,20);assert.equal(s.silent,true);assert.deepEqual(s.port,old.port);
   assert.equal(P.stars(s),20);assert.equal(P.balance(s),3);assert.equal(P.residents(s),24);
   for(const i of [23,20,22,21]){assert.equal(P.reefOpen(s),false);s.best[i]=1}
-  assert.ok(P.reefOpen(s));assert.equal(P.balance(s),7);assert.equal(P.residents(s),28);assert.equal(P.capacity(s),52);
+  assert.ok(P.reefOpen(s));assert.equal(P.balance(s),7);assert.equal(P.residents(s),28);assert.equal(P.capacity(s),90);
   old.best[19]=0;
   assert.equal(S.restore(JSON.stringify(old),levels.length).current,19);
 });

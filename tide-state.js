@@ -43,7 +43,10 @@ const TideState=(()=>{
     s.best=levels.map(l=>[1,2,3].includes(known[l.id])?known[l.id]:0);
     s.current=Math.max(0,levels.findIndex(l=>l.id===d.currentId));
     s.silent=d.silent===true;
-    s.cup=d.cup;s.port=d.port;
+    s.cup=d.cup;s.port=d.port;s.voyage=d.voyage;
+    // 只为旧版已通关的末站推进一次，保留主动回玩的关号。
+    const next=levels.findIndex(l=>l.id==='bay-0041');
+    if(!d.voyage&&next>=0&&d.currentId==='bay-0040'&&s.best[s.current]&&!s.best[next])s.current=next;
     s.archived=Object.fromEntries(Object.entries(known).filter(([id,v])=>[1,2,3].includes(v)));
     return s;
   }
@@ -51,7 +54,7 @@ const TideState=(()=>{
     const bestById={...saved.archived};
     levels.forEach((l,i)=>{if(saved.best[i])bestById[l.id]=saved.best[i]});
     return JSON.stringify({version:2,currentId:levels[saved.current].id,bestById,
-      silent:saved.silent,cup:saved.cup,port:saved.port});
+      silent:saved.silent,cup:saved.cup,port:saved.port,voyage:saved.voyage});
   }
   function readSlot(storage,slot,levels,progress){
     const raw=storage.getItem(progress.key(key,slot))??storage.getItem(progress.key(legacy,slot));

@@ -39,10 +39,30 @@ const TideLevels=[
   ['bay-0037','引潮群岛','普通','落日航标','..........ADCCBBbDCCAFADBADB1B','21212',7,3,'右侧有灯珠，先算一算企鹅还差多少','先把第 3 行第 1 格向下滑。',[4],[2,5],0,null,4],
   ['bay-0038','引潮群岛','进阶','逆风海峡','.....DABDDCAEDACB1CBAcCBABCDAD','21212',7,4,'送下第 4 列灯珠，别忘了左边的海豹','先把第 4 行第 4 格向下滑。',[3],[5,2],1,null,3],
   ['bay-0039','引潮群岛','挑战','无锤之夜','..........ACBBACACABDADCGDDGDB','21212',6,3,'不用锤子，靠相邻三消送下灯珠','先把第 3 行第 1 格向右滑。',[1],null,0,'noHammer',1],
-  ['bay-0040','引潮群岛','挑战','最后灯船','.....AcCBCBBDEDBCBA3AABDCBADAH','21212',7,4,'双篮达标、灯珠入篮，再清空所有海星','先把第 2 行第 5 格向下滑。',[1],[2,5],0,'clearStars',1]
-].map(([id,chapter,tier,name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0,challenge,beacon=null],i)=>({
+  ['bay-0040','引潮群岛','挑战','最后灯船','.....AcCBCBBDEDBCBA3AABDCBADAH','21212',7,4,'双篮达标、灯珠入篮，再清空所有海星','先把第 2 行第 5 格向下滑。',[1],[2,5],0,'clearStars',1],
+  ['bay-0041','浮桥湾','入门','浮桥初渡','...............ACABBFBCBCACBCC','21212',7,2,'消掉中列，两颗金球先停在浮桥上','先把第 5 行第 3 格向下滑。',[1,3],[5,2],-1,null,null,true,false],
+  ['bay-0042','浮桥湾','入门','潮向右岸','...............ABBCCBBACA2CCAC','21212',7,2,'清空中列后，再决定金球送给谁','先把第 5 行第 4 格向下滑。',[1,3],[2,5],-1,null,null,true,false],
+  ['bay-0043','浮桥湾','普通','海星引路','..........CCBCBBEDBAABDA2ACADA','21212',7,3,'先让金球进暂存槽，看两篮还差多少','先把第 4 行第 4 格向右滑。',[1,3],[5,2],-1,null,null,true,false],
+  ['bay-0044','浮桥湾','进阶','薄冰渡口','..........BABDAaDGCADACBDDADDA','21212',7,3,'冰罩要先敲碎，留意右边的缺口','先把第 4 行第 1 格向右滑。',[1,3],[2,5],-1,null,null,true,false],
+  ['bay-0045','浮桥湾','入门','浪花午睡','..........DADBCFAEBADBADACBCCB','21212',5,2,'海龟在等你 · 送下 5 点配重','先把第 3 行第 2 格向右滑。',[1,3],null,0,null,null,false,false],
+  ['bay-0046','浮桥湾','挑战','徒手牵舟','..........ABBDCAADBDBHAABACDBE','21212',7,3,'本关无锤 · 暂存的金球可以改派','先把第 5 行第 1 格向下滑。',[1,3],[5,2],-1,'noHammer',null,true,false],
+  ['bay-0047','浮桥湾','普通','雾中摆渡','..........BDBAADDA2ADBcHBBADCD','21212',7,3,'浮标横扫整排，别忘了破冰','先把第 5 行第 4 格向下滑。',[1,3],[2,5],-1,null,null,true,false],
+  ['bay-0048','浮桥湾','挑战','浮桥之约','.....BCCDBGBCBCC1BBADAADADDBDF','21212',7,4,'两篮达标，还要引爆所有海星','先把第 2 行第 4 格向右滑。',[1,3],[5,2],-1,'clearStars',null,true,false],
+  ['bay-0049','星沙群岛','入门','一人一颗','...............CCBCBEABAGBCACC','21212',10,2,'两边都要 5 点 · 试试各送一颗','先把第 5 行第 3 格向右滑。',[1,3],[5,5],-1,null,null,true,true],
+  ['bay-0050','星沙群岛','进阶','碎星水道','..........CC1CCFACAABBCAACBACC','21212',10,3,'先看两侧珍珠，再决定怎么分','先把第 4 行第 2 格向右滑。',[1,3],[5,5],-1,null,null,true,true],
+  ['bay-0051','星沙群岛','普通','左舷来信','..........CGDCCCBCADBDBDcAC2DB','21212',7,3,'左篮要 5 点，留好浮桥上的金球','先把第 3 行第 2 格向下滑。',[1,3],[5,2],-1,null,null,true,true],
+  ['bay-0052','星沙群岛','进阶','冰川岔口','..........CCBCCDCABBADAGBaDD2D','21212',7,3,'先破冰，算一算右篮差多少','先把第 3 行第 2 格向右滑。',[1,3],[2,5],-1,null,null,true,true],
+  ['bay-0053','星沙群岛','入门','午后沙洲','..........DA3BABBDBDDADCEAHCAA','21212',5,2,'海星引爆浮标，护送海龟上岸','先把第 4 行第 3 格向右滑。',[1,3],null,0,null,null,false,false],
+  ['bay-0054','星沙群岛','挑战','借浪远行','..........CA3BACCECAEBBACBBACB','21212',10,3,'本关无锤 · 靠交换清空五列','先把第 5 行第 4 格向右滑。',[1,3],[5,5],-1,'noHammer',null,true,true],
+  ['bay-0055','星沙群岛','普通','星砂回旋','..........ACACGFCBAA3ABBABBCCB','21212',10,3,'两篮各需 5 点，利用连锁清空整列','先把第 3 行第 3 格向下滑。',[1,3],[5,5],-1,null,null,true,true],
+  ['bay-0056','星沙群岛','挑战','群星会合','.....CEECACBBCCACAAB3BBCABACBA','21212',10,4,'先引爆海星，再让两篮平衡','先把第 4 行第 1 格向下滑。',[1,3],[5,5],-1,'clearStars',null,true,true],
+  ['bay-0057','远航灯港','普通','逆风返港','..........aCACBDACBDA2HBBDBACB','21212',7,3,'先打碎薄冰，再看企鹅需要几颗','先把第 3 行第 3 格向下滑。',[1,3],[2,5],-1,null,null,true,true],
+  ['bay-0058','远航灯港','挑战','无锤归途','..........BBEACAABCDBCCBCH2ABD','21212',7,3,'本关无锤 · 海豹需要更多配重','先把第 4 行第 3 格向右滑。',[1,3],[5,2],-1,'noHammer',null,true,true],
+  ['bay-0059','远航灯港','挑战','双塔相望','.....ABCAAAGACBBCBAFAA2CACACCA','21212',10,4,'两边各要 5 点，留意中列暂存槽','先把第 4 行第 1 格向下滑。',[1,3],[5,5],-1,null,null,true,true],
+  ['bay-0060','远航灯港','挑战','万家灯火','.....CACACEBCBB1ABCCCCbAFBACAB','21212',10,4,'引爆所有海星，让两位伙伴一起回家','先把第 3 行第 3 格向右滑。',[1,3],[5,5],-1,'clearStars',null,true,true]
+].map(([id,chapter,tier,name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0,challenge,beacon=null,reserve=false,split=false],i)=>({
   id,chapter,tier,baskets:targets?.length??1,name,board,balls:[...balls].map(Number),goal,par,moves:par+1,hammer:i>=4&&challenge!=='noHammer',
-  tip,clue,pearls,targets,start,switchable:!!targets&&i>=17,challenge,clearStars:challenge==='clearStars',
-  beacon,turtle:!targets&&['珊瑚海','回声湾','引潮群岛'].includes(chapter)
+  tip,clue,pearls,targets,start,reserve,split,switchable:!reserve&&!!targets&&i>=17,challenge,clearStars:challenge==='clearStars',
+  beacon,turtle:!targets&&['珊瑚海','回声湾','引潮群岛','浮桥湾','星沙群岛'].includes(chapter)
 }));
 if(typeof module!=='undefined')module.exports=TideLevels;

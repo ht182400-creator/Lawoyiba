@@ -24,10 +24,10 @@ test('SCALE-01 分批目录验证 100 / 200 / 500 / 1000 / 2000，每页至多�
     assert.equal(P.rank([{slot:0,best:Array(count).fill(3)}])[0].stars,3*count);
   }
 });
-test('SCALE-02 实际目录六章，旧槽位与目录一致，拒绝重号与无效槽位',()=>{
+test('SCALE-02 实际目录九章，旧槽位与目录一致，拒绝重号与无效槽位',()=>{
   const c=P.catalog(L);
-  assert.deepEqual(c.chapters.map(x=>x[1]),[0,8,16,20,24,32]);
-  assert.equal(c.pages.length,6);
+  assert.deepEqual(c.chapters.map(x=>x[1]),[0,8,16,20,24,32,40,48,56]);
+  assert.equal(c.pages.length,9);
   L.forEach((l,i)=>{
     assert.equal(l.id,'bay-'+String(i+1).padStart(4,'0'));
     assert.equal(l.baskets,l.targets?.length??1);
@@ -68,7 +68,7 @@ test('SAVE-01 四档 v1 导入并独立续玩，保留港口和杯赛',()=>{
     const old={best:Array(24).fill(3),silent:true,current:23,cup:[{gold:true,best:15}],port:{earned:i}};
     values.set(P.key(S.legacy,i),JSON.stringify(old));
     const s=S.readSlot(db,i,L,P);
-    assert.equal(s.current,24);assert.equal(s.best.length,40);
+    assert.equal(s.current,24);assert.equal(s.best.length,60);
     s.best[24]=1;
     values.set(P.key(S.key,i),S.encode(s,L));
     const resumed=S.readSlot(db,i,L,P);
@@ -90,14 +90,14 @@ test('BAY-41 第 33 关满配重仍要送灯珠，第 40 关要清星',()=>{
   const b=T.move(T.move(l.board,[20,21],true).board,[23],true).board;
   assert.ok(T.count(l,b)>=l.goal);assert.equal(T.won(l,b),false);
   assert.equal(T.won(L[39],'.'.repeat(25)+'E....',1),false);
-  for(const entry of L.slice(32))assert.ok(entry.pearls.includes(entry.beacon));
+  for(const entry of L.slice(32,40))assert.ok(entry.pearls.includes(entry.beacon));
 });
-test('BAY-42 补星不重复发放建材或灯珠，全员 52 位，8 盏灯',()=>{
+test('BAY-42 补星不重复发放建材或灯珠，全员 90 位，8 盏灯',()=>{
   const port=require('./port-state'),s=port.restore(S.restore(null,L.length));
   s.best.fill(1);
   for(const v of [1,3]){
     s.best.fill(v);
-    assert.equal(port.lamps(s),8);assert.equal(port.residents(s),52);
-    assert.equal(port.capacity(s),52);assert.equal(port.balance(s),40);
+    assert.equal(port.lamps(s),8);assert.equal(port.residents(s),90);
+    assert.equal(port.capacity(s),90);assert.equal(port.balance(s),60);
   }
 });

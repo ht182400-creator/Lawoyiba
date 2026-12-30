@@ -14,7 +14,7 @@ const Chart=(()=>{
     nav.appendChild(canvas);
     const g=canvas.getContext('2d');g.scale(3,3);g.lineCap='round';g.lineJoin='round';
     const gradient=g.createLinearGradient(0,0,0,320);
-    const [a,b]=[['#80ebff','#168bcc'],['#293782','#19a9ac'],['#ffc888','#1eb2c0'],['#7bead7','#038cae'],['#6c81e7','#2db8c6'],['#352e72','#a24899']][chapter%6];
+    const [a,b]=[['#80ebff','#168bcc'],['#293782','#19a9ac'],['#ffc888','#1eb2c0'],['#7bead7','#038cae'],['#6c81e7','#2db8c6'],['#352e72','#a24899'],['#16b7b6','#1761a6'],['#f69f8c','#784ca8'],['#283989','#187d88']][chapter%9];
     gradient.addColorStop(0,a);gradient.addColorStop(1,b);
     g.fillStyle=gradient;g.fillRect(0,0,320,320);
     function shape(d,c,stroke,w=1.6){
@@ -78,9 +78,9 @@ const Chart=(()=>{
     shape('M3 -20L15 -6H3Z','#ffcb40',ink);
     g.restore();
   }
-  function show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,cup}){
+  function show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,cup,onDeck}){
     const total=saved.best.reduce((a,b)=>a+b,0);
-    openPanel('已获 '+total+' / '+ls.length*3+' 星'+(storageOK?'':' · 未持久保存'),'救援航海图','',[['返回本关',()=>{}],['玩法说明',help]]);
+    openPanel('已获 '+total+' / '+ls.length*3+' 星'+(storageOK?'':' · 未持久保存'),'救援航海图','',[[onDeck?'返回首页':'返回本关',()=>{}],['玩法说明',help]]);
     const header=dialog.querySelector('h2');
     const invite=document.createElement('button');invite.className='cup-invite';
     invite.textContent='风暴杯  '+Port.medals(saved)+'/6  ›';
@@ -100,9 +100,9 @@ const Chart=(()=>{
       hunt.textContent='补星 · 第 '+(target+1)+' 关  ›';
       hunt.onclick=()=>go(target);cap.appendChild(hunt);
     }
-    // 每个航站最多八关，最多同时展示六个航站。
-    const begin=Math.max(0,Math.min(chapter-2,pages.length-6));
-    pages.slice(begin,begin+6).forEach((p,j)=>{
+    // 每个航站最多八关，最多同时展示九个航站。
+    const begin=Math.max(0,Math.min(chapter-4,pages.length-9));
+    pages.slice(begin,begin+9).forEach((p,j)=>{
       const i=begin+j,first=startOf(p);
       const tab=document.createElement('button');
       tab.textContent=p.chapter+' '+pad(first+1)+'–'+pad(first+p.ids.length);
@@ -123,7 +123,7 @@ const Chart=(()=>{
       if(l.challenge)el.className='trial';
       if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');
       const sub=document.createElement('span');
-      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.beacon!=null?'灯珠 ':l.tier+' ')+l.par+'步';
+      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.beacon!=null?'灯珠 ':l.split?'分球 ':l.reserve?'暂存 ':l.tier+' ')+l.par+'步';
       el.appendChild(sub);nav.appendChild(el);el.onclick=()=>{dialog.close();load(i)};
     });
     tabs.after(nav);

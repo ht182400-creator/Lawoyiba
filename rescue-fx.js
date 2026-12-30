@@ -9,7 +9,7 @@ const RescueFx=(()=>{
     });
   }
   function region(chapter){
-    return chapter==='回声湾'?'echo':chapter==='引潮群岛'?'isles':'';
+    return ({浮桥湾:'bridge',星沙群岛:'sand',远航灯港:'haven'})[chapter]||(chapter==='回声湾'?'echo':chapter==='引潮群岛'?'isles':'');
   }
   function chapterScore(levels,saved,chapter,previous,stars){
     let total=0,max=0;
@@ -26,6 +26,9 @@ function createRescueFx(view){
   const {g,box,oval,local,line,path,gradient,shine,label,clamp,skins,white,navy,gold}=view;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
   const palettes={
+    bridge:['#147fba','#50d2de','#ffffbb','#1495b5','#09567b'],
+    sand:['#452a80','#da6997','#ffd098','#6354aa','#173d78'],
+    haven:['#061b4e','#185aa2','#72eed0','#246693','#082349'],
     echo:['#534687','#fd9382','#ffe6a5','#468ba9','#10476b'],
     isles:['#151440','#493379','#b969a1','#26559a','#09264e']
   };
@@ -39,7 +42,7 @@ function createRescueFx(view){
     },Math.sin(t*1.4+x)*.12,s);
   }
   function coast(kind,t){
-    const night=kind==='isles',c=palettes[kind];
+    const night=['isles','haven','sand'].includes(kind),c=palettes[kind];
     box(0,0,420,750,0,gradient(60,370,c[0],c[1],c[2]));
     const x=night?42:58,y=night?242:270;
     oval(x,y,65,65,'#fffbb41c');oval(x,y,48,48,'#fffbb433');

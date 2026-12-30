@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.10",
+  "version": "v0.11",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 112,"gap": 1,"total": 113},
+  "caseCount": {"automated": 138,"gap": 1,"total": 139},
   "cases": [
     {
       "id": "ORG-01",
@@ -864,7 +864,7 @@
       "module": "tide.html / tide.css / chart.js",
       "technique": "边界值与状态转换",
       "title": "航海图在窗口缩放及旋转后仍可一屏选关",
-      "input": {"chapters": 6,"viewports": 11},
+      "input": {"chapters": 9,"viewports": 11},
       "steps": ["从第16关打开地图，切换每章并连续调整视口","模拟安全区和转屏","打开说明，点第24关，返回本关"],
       "expected": {"result": "弹窗位于游戏区内，无需滚动，关卡、链接与按钮中心可点击"},
       "automation": "node browser-check.cjs --chart-only",
@@ -1058,7 +1058,7 @@
       "title": "实际关卡元数据",
       "input": {"version": "v0.8"},
       "steps": ["核对章节、固定 ID 和篮数，尝试重复 ID 及零槽位"],
-      "expected": {"result": "六章顺序保持，拒绝重号和无效槽位"},
+      "expected": {"result": "九章顺序保持，拒绝重号和无效槽位"},
       "automation": "node --test progression.test.js",
       "status": "PASS"
     },
@@ -1274,7 +1274,7 @@
       "title": "回港奖励守恒",
       "input": {"version": "v0.9"},
       "steps": ["把全部关卡从一星改为三星"],
-      "expected": {"result": "仍是 40 份建材、52 位伙伴、8 盏灯"},
+      "expected": {"result": "仍是 60 份建材、90 位伙伴、8 盏灯"},
       "automation": "node --test progression.test.js",
       "status": "PASS"
     },
@@ -1357,9 +1357,814 @@
       "technique": "状态转换",
       "title": "结算操作与减少动态效果",
       "input": {"version": "v0.10"},
-      "steps": ["第 6 关三星后一星重玩，切至 25 和 40 关，四种视口检查回车选关"],
+      "steps": ["第 6 关三星后一星重玩，切至 25 和 40 关，四种视口检查结算，回车进入第 41 关"],
       "expected": {"result": "历史进度保持，无重复奖励，按钮可用且减少动态效果生效"},
       "automation": "node browser-check.cjs --effects-only",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-41",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "浮桥初渡",
+      "input": {
+        "id": "bay-0041",
+        "board": "...............ACABBFBCBCACBCC",
+        "side": 0,
+        "actions": [
+          [
+            22,
+            27
+          ],
+          [
+            28
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 2 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-42",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "潮向右岸",
+      "input": {
+        "id": "bay-0042",
+        "board": "...............ABBCCBBACA2CCAC",
+        "side": 1,
+        "actions": [
+          [
+            23,
+            28
+          ],
+          [
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 2 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-43",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "海星引路",
+      "input": {
+        "id": "bay-0043",
+        "board": "..........CCBCBBEDBAABDA2ACADA",
+        "side": 0,
+        "actions": [
+          [
+            18,
+            19
+          ],
+          [
+            22,
+            27
+          ],
+          [
+            29
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-44",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "薄冰渡口",
+      "input": {
+        "id": "bay-0044",
+        "board": "..........BABDAaDGCADACBDDADDA",
+        "side": 1,
+        "actions": [
+          [
+            15,
+            16
+          ],
+          [
+            24,
+            29
+          ],
+          [
+            22
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-45",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "浪花午睡",
+      "input": {
+        "id": "bay-0045",
+        "board": "..........DADBCFAEBADBADACBCCB",
+        "side": 0,
+        "actions": [
+          [
+            11,
+            12
+          ],
+          [
+            25,
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 2 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-46",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "徒手牵舟",
+      "input": {
+        "id": "bay-0046",
+        "board": "..........ABBDCAADBDBHAABACDBE",
+        "side": 0,
+        "actions": [
+          [
+            20,
+            25
+          ],
+          [
+            23,
+            24
+          ],
+          [
+            21,
+            22
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-47",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "雾中摆渡",
+      "input": {
+        "id": "bay-0047",
+        "board": "..........BDBAADDA2ADBcHBBADCD",
+        "side": 1,
+        "actions": [
+          [
+            23,
+            28
+          ],
+          [
+            27
+          ],
+          [
+            21,
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-48",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "浮桥之约",
+      "input": {
+        "id": "bay-0048",
+        "board": ".....BCCDBGBCBCC1BBADAADADDBDF",
+        "side": 0,
+        "actions": [
+          [
+            8,
+            9
+          ],
+          [
+            23,
+            24
+          ],
+          [
+            27,
+            28
+          ],
+          [
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 4 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-49",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "一人一颗",
+      "input": {
+        "id": "bay-0049",
+        "board": "...............CCBCBEABAGBCACC",
+        "side": 2,
+        "actions": [
+          [
+            22,
+            23
+          ],
+          [
+            23,
+            24
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 2 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-50",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "碎星水道",
+      "input": {
+        "id": "bay-0050",
+        "board": "..........CC1CCFACAABBCAACBACC",
+        "side": 2,
+        "actions": [
+          [
+            16,
+            17
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            22,
+            27
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-51",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "左舷来信",
+      "input": {
+        "id": "bay-0051",
+        "board": "..........CGDCCCBCADBDBDcAC2DB",
+        "side": 0,
+        "actions": [
+          [
+            11,
+            16
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            27
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-52",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "冰川岔口",
+      "input": {
+        "id": "bay-0052",
+        "board": "..........CCBCCDCABBADAGBaDD2D",
+        "side": 1,
+        "actions": [
+          [
+            11,
+            12
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            23
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-53",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "午后沙洲",
+      "input": {
+        "id": "bay-0053",
+        "board": "..........DA3BABBDBDDADCEAHCAA",
+        "side": 0,
+        "actions": [
+          [
+            17,
+            18
+          ],
+          [
+            21,
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 2 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-54",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "借浪远行",
+      "input": {
+        "id": "bay-0054",
+        "board": "..........CA3BACCECAEBBACBBACB",
+        "side": 2,
+        "actions": [
+          [
+            23,
+            24
+          ],
+          [
+            26,
+            27
+          ],
+          [
+            16,
+            21
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-55",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "星砂回旋",
+      "input": {
+        "id": "bay-0055",
+        "board": "..........ACACGFCBAA3ABBABBCCB",
+        "side": 2,
+        "actions": [
+          [
+            12,
+            17
+          ],
+          [
+            15
+          ],
+          [
+            22,
+            27
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-56",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "群星会合",
+      "input": {
+        "id": "bay-0056",
+        "board": ".....CEECACBBCCACAAB3BBCABACBA",
+        "side": 2,
+        "actions": [
+          [
+            15,
+            20
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            26
+          ],
+          [
+            27,
+            28
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 4 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-57",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "逆风返港",
+      "input": {
+        "id": "bay-0057",
+        "board": "..........aCACBDACBDA2HBBDBACB",
+        "side": 1,
+        "actions": [
+          [
+            12,
+            17
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            21
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-58",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "无锤归途",
+      "input": {
+        "id": "bay-0058",
+        "board": "..........BBEACAABCDBCCBCH2ABD",
+        "side": 0,
+        "actions": [
+          [
+            17,
+            18
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            25,
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 3 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-59",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "双塔相望",
+      "input": {
+        "id": "bay-0059",
+        "board": ".....ABCAAAGACBBCBAFAA2CACACCA",
+        "side": 2,
+        "actions": [
+          [
+            15,
+            20
+          ],
+          [
+            19
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            25,
+            26
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 4 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-60",
+      "level": "单元",
+      "module": "tide-rules.js / tide-levels.js",
+      "technique": "合法方向穷举与最短路径",
+      "title": "万家灯火",
+      "input": {
+        "id": "bay-0060",
+        "board": ".....CACACEBCBB1ABCCCCbAFBACAB",
+        "side": 2,
+        "actions": [
+          [
+            12,
+            13
+          ],
+          [
+            22,
+            27
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            20
+          ]
+        ]
+      },
+      "steps": [
+        "验证稳定初盘与全部合法方向",
+        "重放最短解并核对每轮守恒、清星与目标"
+      ],
+      "expected": {
+        "result": "初盘稳定，最短 4 步，满足全部目标"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "HOLD-01",
+      "level": "单元",
+      "module": "tide-rules.js",
+      "technique": "边界与状态转换",
+      "title": "暂存和改派",
+      "input": {
+        "version": "v0.11"
+      },
+      "steps": [
+        "清空第 41 关中列，改派两次，检查所有暂存关配置"
+      ],
+      "expected": {
+        "result": "槽内不计重，单侧加 2，改派不重复"
+      },
+      "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "HOLD-02",
+      "level": "单元",
+      "module": "tide-rules.js",
+      "technique": "边界与状态转换",
+      "title": "双篮配平",
+      "input": {
+        "version": "v0.11"
+      },
+      "steps": [
+        "检查第 49 关未派",
+        "左右和平分，终章保留海星"
+      ],
+      "expected": {
+        "result": "仅平分获救，终章必须清星"
+      },
+      "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LOG-01",
+      "level": "单元",
+      "module": "voyage.js / tide-state.js",
+      "technique": "边界与状态转换",
+      "title": "旧档和佩戴",
+      "input": {
+        "version": "v0.11"
+      },
+      "steps": [
+        "旧 40 关读档，佩戴后重玩",
+        "重载和切档"
+      ],
+      "expected": {
+        "result": "续至 41 且只推进一次，图鉴分档"
+      },
+      "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LOG-02",
+      "level": "单元",
+      "module": "voyage.js / tide-state.js",
+      "technique": "边界与状态转换",
+      "title": "每日去重",
+      "input": {
+        "version": "v0.11"
+      },
+      "steps": [
+        "同关重玩",
+        "领取",
+        "重载",
+        "回拨与跨日"
+      ],
+      "expected": {
+        "result": "只领一次，回拨暂停，次日重置"
+      },
+      "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LOG-03",
+      "level": "单元",
+      "module": "voyage.js / tide-state.js",
+      "technique": "边界与状态转换",
+      "title": "周任务",
+      "input": {
+        "version": "v0.11"
+      },
+      "steps": [
+        "跨日补星",
+        "重复三星",
+        "周日领奖",
+        "周一检查"
+      ],
+      "expected": {
+        "result": "不同五关三星可领 3 份，周一重置"
+      },
+      "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "HOME-01",
+      "level": "浏览器",
+      "module": "voyage-view.js / tide-app.js",
+      "technique": "边界与状态转换",
+      "title": "首页救援闭环",
+      "input": {
+        "version": "v0.11"
+      },
+      "steps": [
+        "从首页开局，暂存",
+        "回港",
+        "改派",
+        "撤回",
+        "错选后纠正",
+        "平分",
+        "领奖和旧档佩戴"
+      ],
+      "expected": {
+        "result": "第 41、49 关三星，领建材后刷新保持，图鉴与任务四种视口可用"
+      },
+      "automation": "node browser-check.cjs --home-only",
       "status": "PASS"
     }
   ]

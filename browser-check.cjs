@@ -31,6 +31,51 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       else for(const i of a)await cell(i).tap();
       await stop();
     }
+    // 独立进行无鼠标通关，逐关轮换屏幕，检查结算按钮实际可达。
+    if(process.argv.includes('--keyboard-only')){
+      const key=name=>page.getByRole('button',{name,exact:typeof name==='string'}).press('Enter');
+      const wait=stop;
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.goto(origin+'tide.html#home');
+      await key(/开始救援/);
+      for (const [i,l] of levels.entries()){
+       const [width,height]=[[390,844],[320,568],[844,390],[568,320],[980,882],[768,1024]][i%6];
+       await page.setViewportSize({width,height});
+       let board=l.board,h=l.hammer,side=l.start;
+       assert.ok((await page.locator('#status').innerText()).startsWith(l.name),l.name);
+       for(let j=0;j<l.par;j++){
+         const p=S.hint(T,tables[i],l,board,h,l.moves-j,side);
+         if(!l.reserve&&side!==p.side){await key(/点击切换/);side=p.side}
+         if(p.action.length===1)await key('破冰锤');
+         for(const a of p.action)await cell(a).press('Enter');
+         await wait();
+         ({board,hammer:h}=T.move(board,p.action,h));
+         if(l.reserve&&!T.height(board,2)&&side!==p.side){
+           if(side>=0)await key('改派金球');
+           await key([/全给海豹/,/全给企鹅/,/各送一颗/][p.side]);await wait();side=p.side;
+         }
+       }
+       const ok=await page.locator('dialog').evaluate(d=>{
+         const rect=d.getBoundingClientRect();
+         return d.open&&d.querySelectorAll('.earned').length===3&&rect.top>=0&&rect.bottom<=innerHeight+1&&d.scrollHeight<=d.clientHeight+1&&[...d.querySelectorAll('button')].every(b=>{
+           const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+         });
+       });
+       assert.ok(ok,l.name+' '+width+' '+await page.locator('dialog').innerText());
+       log('PASS keyboard '+(i+1)+' '+l.name);
+       if(i===levels.length-1){await snap('voyage-win');break}
+       await page.locator('dialog button').first().press('Enter');
+      }
+      await key('回港建设');await key('返回首页');await key('任务中心');
+      await key(/领取建材 \+3/);await key(/领取建材 \+1/);await key('返回首页');
+      await page.reload();await key('伙伴图鉴');await key(/远航灯港/);await key('返回首页');
+      await page.setViewportSize({width:390,height:844});await page.reload();await page.waitForTimeout(300);
+      assert.match(await page.locator('#deck').innerText(),/180 \/ 180/);assert.match(await page.locator('#deck').innerText(),/建材 64/);
+      await key('伙伴图鉴');await snap('voyage-complete');assert.match(await page.locator('dialog').innerText(),/9 . 9 枚章徽/);
+      assert.equal(await page.locator('.worn').count(),1);
+      assert.deepEqual(errors,[]);log('PASS keyboard 180 stars, 64 materials, 9 badges and reload');
+      return;
+    }
     const portCheck=async()=>{
       const P=require('./port-state');
       const data=()=>page.evaluate(()=>localStorage.getItem('seal.tide.v2')).then(raw=>S.decode(raw,levels));
@@ -167,18 +212,18 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
         },count);
         assert.deepEqual(issues,[],where);
       };
-      for(const [index,title] of ['冰湾救援','极光航线','双舟港','珊瑚海','回声湾','引潮群岛'].entries()){
+      for(const [index,title] of ['冰湾救援','极光航线','双舟港','珊瑚海','回声湾','引潮群岛','浮桥湾','星沙群岛','远航灯港'].entries()){
         await btn(new RegExp(title));
         for(const [width,height] of sizes){
           await page.setViewportSize({width,height});
-          await check(index===2||index===3?4:8,title+' '+width+'x'+height);
+          await check(index===2||index===3||index===8?4:8,title+' '+width+'x'+height);
         }
       }
       // 模拟带刘海和底部手势区的手机，检查弹窗打开时的旋转。
       const safe=await page.addStyleTag({content:':root{--top:47px;--bottom:34px}'});
-      await page.setViewportSize({width:390,height:844});await check(8,'portrait safe area');
+      await page.setViewportSize({width:390,height:844});await check(4,'portrait safe area');
       await safe.evaluate(e=>e.textContent=':root{--left:47px;--bottom:21px}');
-      await page.setViewportSize({width:844,height:390});await check(8,'landscape safe area');
+      await page.setViewportSize({width:844,height:390});await check(4,'landscape safe area');
       await safe.evaluate(e=>e.remove());
       await page.setViewportSize({width:980,height:882});
       await btn('玩法说明');await btn('继续救援');assert.match(await status(),/长夜灯塔/);
@@ -186,7 +231,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.match(await status(),/星潮终章/);
       await btn('选择关卡');await btn('返回本关');assert.match(await status(),/星潮终章/);
       await page.setViewportSize({width:390,height:844});
-      assert.deepEqual(errors,[]);log('PASS chart 6 chapters x '+sizes.length+' sizes, safe areas, help, last level, return');
+      assert.deepEqual(errors,[]);log('PASS chart 9 chapters x '+sizes.length+' sizes, safe areas, help, last level, return');
     }
     async function stormCheck(){
       const P=require('./port-state');
@@ -265,7 +310,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
         assert.ok(fit,'reward layout '+width);
       }
       await page.locator('dialog button').first().press('Enter');
-      assert.equal(await page.locator('dialog nav button').count(),8);
+      assert.match(await status(),/浮桥初渡/);
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.setViewportSize({width:390,height:844});
       await page.evaluate(()=>localStorage.clear());await page.reload();
@@ -328,6 +373,47 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     if(process.argv.includes('--chart-only')){await chartCheck();return}
     if(process.argv.includes('--tips-only')){await tileCheck();return}
     if(process.argv.includes('--reef-only')){await reefCheck();return}
+    async function homeCheck(){
+      await page.goto(origin);await page.evaluate(()=>localStorage.clear());await page.reload();
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await btn('航海图');await btn(/浮桥湾/);await btn(/41 ·/);
+      await play([22,27],true);await btn('稍后分配');
+      await btn('我的救援港');await btn('返回首页');await btn(/继续本局/);
+      assert.match(await status(),/海豹4.5.*企鹅0.2/);
+      await btn('分配金球');await btn(/全给企鹅/);await stop();assert.match(await status(),/企鹅2.2/);
+      await btn('改派金球');await btn(/全给海豹/);await stop();assert.match(await status(),/海豹6.5/);
+      await btn('撤回');assert.match(await status(),/剩余3步/);
+      await play([22,27]);await btn('稍后分配');await play([28]);
+      await btn(/全给企鹅/);await stop();
+      await page.getByRole('button',{name:/全给海豹/}).press('Enter');await stop();
+      assert.match(await page.locator('dialog b').innerText(),/★★★/);
+      await btn('回港建设');await btn('返回首页');await btn('航海图');
+      await btn(/星沙群岛/);await btn(/49 ·/);await play([22,23]);await play([23,24]);
+      await btn(/各送一颗/);await stop();assert.match(await page.locator('dialog b').innerText(),/★★★/);
+      await btn('回港建设');await btn('返回首页');await btn('任务中心');await btn(/领取建材/);
+      await page.reload();await btn('任务中心');assert.equal(await page.getByRole('button',{name:'已领取'}).count(),1);
+      assert.match(await page.locator('dialog b').innerText(),/建材.*3/);
+      await btn('返回首页');await btn('伙伴图鉴');await btn(/浮桥湾/);assert.match(await status(),/潮向右岸/);
+      await page.evaluate(ids=>localStorage.setItem('seal.tide.v2',JSON.stringify({version:2,currentId:ids.at(-1),bestById:Object.fromEntries(ids.map(id=>[id,3]))})),levels.slice(0,40).map(l=>l.id));
+      await page.reload();assert.match(await status(),/浮桥初渡/);
+      await btn('我的救援港');await btn('返回首页');await btn('伙伴图鉴');
+      await btn(/引潮群岛/);await btn('返回首页');await page.reload();
+      assert.match(await page.locator('.identity').innerText(),/引潮群岛/);
+      for(const [width,height] of [[320,568],[568,320],[390,844],[980,882]]){
+        await page.setViewportSize({width,height});
+        for(const name of ['伙伴图鉴','任务中心']){
+          await btn(name);
+          assert.ok(await page.locator('dialog').evaluate(d=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1),name+' '+width);
+          await btn('返回首页');
+        }
+      }
+      await page.setViewportSize({width:390,height:844});await page.evaluate(()=>localStorage.clear());
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      assert.deepEqual(errors,[]);log('PASS HOME-01 dispatch, return, undo, wrong last choice, split, tasks, migration and album');
+    }
+    if(process.argv.includes('--home-only')){await homeCheck();return}
+    if(!process.argv.includes('--journey-only')){
+    await homeCheck();
     await effectsCheck();
     await islandCheck();
     await rankCheck();
@@ -337,6 +423,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await tileCheck();
     await chartCheck();
     await stormCheck();
+    }
     if(!process.argv.includes('--edges')){
     await go(1);
     await touch(17,18,true);await play([15,16],true);assert.match(await status(),/剩余3步/);
@@ -350,13 +437,17 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       for(let j=0;j<l.par;j++){
         const plan=S.hint(T,tables[n],l,board,h,l.moves-j,side);
         assert.ok(plan,l.name);
-        if(plan.side!==side){await btn(/点击切换/);side=plan.side}
+        if(!l.reserve&&plan.side!==side){await btn(/点击切换/);side=plan.side}
         if(n===0&&j===0){
           await touch(...plan.action);
           assert.ok(await page.getByRole('button',{name:'撤回'}).isDisabled());
           await page.touchscreen.tap(210,460);await stop();
         }else await play(plan.action,j%2===0);
         const result=T.move(board,plan.action,h);board=result.board;h=result.hammer;
+        if(l.reserve&&!T.height(board,2)&&side!==plan.side){
+          if(side>=0)await btn('改派金球');
+          await btn([/全给海豹/,/全给企鹅/,/各送一颗/][plan.side]);await stop();side=plan.side;
+        }
         if(j+1<l.par){
           assert.match(await status(),new RegExp('剩余'+(l.moves-j-1)+'步'));
           const seen=await page.locator('.cell').evaluateAll(cells=>cells.map(c=>c.disabled?'.':c.getAttribute('aria-label')));
@@ -370,12 +461,13 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.equal(await page.locator('.award-stars .earned').count(),3);
       if(levels[n+1]?.chapter!==l.chapter)assert.match(await page.locator('.chapter-score').innerText(),/全章三星/);
       log('PASS '+(n+1)+' '+l.name);
+      if(n===39)assert.match(await page.locator('dialog .loot').innerText(),/灯船已点亮/);
       if(n===levels.length-1){
-        assert.match(await page.locator('dialog .loot').innerText(),/灯船已点亮/);
+        assert.match(await page.locator('dialog .loot').innerText(),/远航灯港章徽/);
         await btn('查看航站与星级');await snap('isles-stars')}
-      else await btn(/下一关|第[二三四五六]章/);
+      else await btn(/下一关|第[二三四五六七八九]章/);
     }
-    await page.reload();await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/120 . 120/);
+    await page.reload();await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/180 . 180/);
     await page.goto(origin+'index.html');await page.locator('main>button').first().tap();
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('入篮'));
     assert.deepEqual(errors,[]);log('PASS all stars, reload and classic');
@@ -383,8 +475,8 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await page.setViewportSize({width:320,height:568});
     await page.goto(origin);
     await page.evaluate(()=>{localStorage.clear();localStorage.setItem('seal.tide.v1',JSON.stringify({best:Array(16).fill(3),current:15,silent:true}))});
-    await page.reload();assert.match(await status(),/双舟初遇/);
-    await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/48 . 120/);
+    await page.reload();assert.match(await status(),/双舟初遇/);await btn(/继续闯关/);
+    await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/48 . 180/);
     await btn(/18 · 岔流口/);await snap('harbor-small');
     await play([17,22],true);
     assert.match(await status(),/送错/);
@@ -407,7 +499,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await page.mouse.move(d.x+14,d.y+14,{steps:4});await page.mouse.up();await stop();
     assert.match(await status(),/海豹2.2/);
     await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('disabled')}}));
-    await page.goto(origin);await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/未持久保存/);
+    await page.goto(origin);await btn('航海图');assert.match(await page.locator('dialog b').innerText(),/未持久保存/);
     assert.deepEqual(errors,[]);log('PASS old save, routing lock, undo, hammer, hint, 1/2 stars, offline mouse, storage disabled');
   }finally{await b.close();server.close()}
 })().catch(e=>{process.stderr.write(e.stack+'\n');process.exitCode=1});

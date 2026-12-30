@@ -16,18 +16,29 @@ const Tide=(()=>{
   }
   /** 0 为海豹，1 为企鹅。中列入篮后，控制器锁定分流方向。 */
   const lane=(column,side)=>column===2?side:Number(column>2);
+  /** 暂存中用 -1 表示未派送，2 表示两颗普通球各送一篮。 */
+  const dispatch=(l,side)=>l.reserve&&(side===0||side===1||side===2&&l.split);
+  const destinations=l=>l.split?[0,1,2]:[0,1];
   /** 按已清空的列计算两个篮子的实际配重，多余点数不跨篮。 */
   function loads(l,b,side=l.start){
     const totals=[0,0];
-    for(let c=0;c<W;c++)if(!height(b,c))totals[lane(c,side)]+=weight(l,c);
+    for(let c=0;c<W;c++)if(!height(b,c)){
+      if(l.reserve&&c===2){
+        if(!dispatch(l,side))continue;
+        if(side===2){totals[0]++;totals[1]++;continue}
+      }
+      totals[lane(c,side)]+=weight(l,c);
+    }
     return totals;
   }
   function won(l,b,side=l.start){
+    if(l.reserve&&(height(b,2)||!dispatch(l,side)))return false;
     if(l.clearStars&&starsLeft(b))return false;
     if(l.beacon!=null&&height(b,l.beacon))return false;
     return l.targets?loads(l,b,side).every((n,i)=>n>=l.targets[i]):count(l,b)>=l.goal;
   }
   function routes(l,b,side=l.start){
+    if(l.reserve)return [...new Set([side,...destinations(l)])].filter(i=>dispatch(l,i));
     return l.switchable&&height(b,2)?[side,1-side]:[side];
   }
   function near(a,b){
@@ -161,6 +172,6 @@ const Tide=(()=>{
     }
     return null;
   }
-  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes};
+  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations};
 })();
 if(typeof module!=='undefined')module.exports=Tide;

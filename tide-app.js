@@ -26,6 +26,8 @@ const saveKey=Progression.key(S.key,slot);
 const saved=Port.restore(raw||S.restore(null,ls.length));
 let dailyDay=null,checkpoint=null;
 muted=saved.silent;
+Voyage.restore(saved,ls,Port.day());
+const routes=['全给海豹','全给企鹅','各送一颗'];
 function save(){
   if(storageOK)try{const encoded=S.encode(saved,ls);
     localStorage.setItem(saveKey,encoded);
@@ -34,7 +36,7 @@ function save(){
 function summary(b){
   return T.loads(level,b,side).map((n,i)=>animals[i]+n+'/'+level.targets[i]).join(' · ');
 }
-const canRoute=()=>level.switchable&&T.height(board,2)>0;
+const canRoute=()=>level.reserve?!T.height(board,2):level.switchable&&T.height(board,2)>0;
 let hammer=false,armed=false,drag=null,selected=-1,usedHint=false,combo=0,basket=[];
 const unit=()=>level.targets||level.pearls.length?' 点':' 颗';
 const special=k=>T.star(k)?'海星':T.ice(k)?'薄冰':T.buoy(k)?'浮标':'';
@@ -95,7 +97,7 @@ function sync(){
   menu.setAttribute('aria-label',level.storm?'风暴杯选关':dailyDay===null?'选择关卡':'挑战说明');
   gate.hidden=!level.targets;
   gate.disabled=!!anim||finished||!canRoute();
-  gate.setAttribute('aria-label','中列分给'+animals[side]+(canRoute()?'，点击切换':'，已固定'));
+  gate.setAttribute('aria-label',level.reserve?(canRoute()?(side<0?'分配金球':'改派金球'):'清空中列后暂存'):'中列分给'+animals[side]+(canRoute()?'，点击切换':'，已固定'));
   tool.setAttribute('aria-label',level.hammer?(armed?'取消破冰锤':hammer?'破冰锤':'破冰锤已用'):'玩法');
   tool.setAttribute('aria-pressed',String(armed));
   undo.disabled=!!anim||finished||!historySteps.length;
@@ -103,7 +105,7 @@ function sync(){
   audioButton.setAttribute('aria-label',muted?'开启声音':'关闭声音');
 }
 function load(n,day=null){
-  port.hide();
+  deck.hide();port.hide();
   dailyDay=day;
   if(day===null)checkpoint=null;
   number=n;level=day==='cup'?Port.cup[n]:day===null?ls[n]:Port.daily[Port.index(day)];board=level.board;hammer=level.hammer;side=level.start;
@@ -125,12 +127,19 @@ function rewind(){
 function advise(){
   if(anim||finished)return;
   resetInput();
+  if(level.reserve&&canRoute()){
+    const d=T.destinations(level).find(i=>T.won(level,board,i));
+    if(d!=null){usedHint=true;say('点暂存槽，选择'+routes[d]+'即可获救');sync();return}
+  }
   const plan=S.hint(T,TideHints[level.storm?ls.length+Port.daily.length+number:dailyDay===null?number:ls.length+Port.index(dailyDay)],level,board,hammer,remaining(),side);
   if(!plan){
     say('这条路无法获救，请撤回换条路');sync();return;
   }
   usedHint=true;
-  if(plan.side!==side){
+  if(level.reserve&&canRoute()&&plan.side!==side){
+    say('点暂存槽，选择'+routes[plan.side]+'，再点提示');sync();return;
+  }
+  if(!level.reserve&&plan.side!==side){
     say('先点分流板，把中列转向'+animals[plan.side]+'，再点提示');sync();return;
   }
   hinted=plan.action;armed=hinted.length===1;
@@ -171,7 +180,7 @@ function perform(action,offset=0){
 }
 function openPanel(header,title,text,actions,won=false){
   hideTileTip();
-  dialog.replaceChildren();dialog.classList.remove('arrival','prize','cup-list','cup-result','rank-panel');dialog.classList.toggle('won',won);
+  dialog.replaceChildren();dialog.classList.remove('arrival','prize','cup-list','cup-result','rank-panel','book','dispatch');dialog.classList.toggle('won',won);
   const add=(tag,str)=>{const el=document.createElement(tag);el.textContent=str;dialog.appendChild(el);return el};
   add('b',header);add('h2',title);if(text)add('p',text);
   for(const [name,fn] of actions){
@@ -189,7 +198,11 @@ function help(){
   }
   openPanel('冰湾三消 · 救援手册',level.turtle?'海星连锁，救出海龟':'清空整列，拉起伙伴','', [['继续救援',()=>{}],['选择关卡',()=>map()]]);
   const p=document.createElement('div');p.className='intro';
-  for(const str of level.turtle?[
+  for(const str of level.reserve?[
+    '清空中列，金球先落在暂存槽。可以立刻分配，也可等其他列落球后再决定。',
+    '点槽位可免费改派。'+(level.split?'各送一颗会给两篮各加 1 点。':'两颗球要一起送。'),
+    '两篮分别达标才能上岸。不看提示，在 '+level.par+' 步内过关得三星。'
+  ]:level.turtle?[
     '交换相邻方块，把带海星的方块和同色块连成一排。海星会炸开以自己为中心的 3×3 范围。',
     '锤击、浮标和其他海星也能引爆海星。范围重叠时，冰块只碎一层。',
     '清空整列让金球（1 点）和粉珠（2 点）入篮。第 23 关不能用锤，第 24 关还需清空海星。',
@@ -208,7 +221,7 @@ function help(){
   dialog.insertBefore(p,dialog.querySelector('button'));
 }
 function map(chapter=Chart.chapterOf(number)){
-  Chart.show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,cup:cupList});
+  Chart.show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,onDeck:deck.open,cup:cupList});
 }
 // 每日题和风暴杯共享临时主线快照，在同一场比赛中重试或换题不覆盖它。
 function suspendMain(){
@@ -259,6 +272,7 @@ function cupWin(){
 }
 function visitPort(text){
   if(anim)return;
+  deck.hide();
   if(dailyDay!==null){
     if(checkpoint){
       ({number,level,board,historySteps,hammer,combo,basket,side,usedHint,message}=checkpoint);
@@ -379,13 +393,40 @@ function celebrate(stars,previous){
     detail.prepend(node('span','peak',combo+' 连消 · '));
   }
 }
+function dispatchPanel(){
+  resetInput();
+  const forced=!remaining()||!T.options(board,hammer).next().value;
+  const actions=T.destinations(level).map(d=>{
+    const [a,b]=T.loads(level,board,d);
+    return [routes[d]+'　'+a+'/'+level.targets[0]+' · '+b+'/'+level.targets[1],()=>{
+      anim={dispatch:true,from:side,to:d,start:performance.now(),duration:.48};
+      tone(490,1130);sync();
+    }];
+  });
+  actions.push(forced?['撤回上一步',rewind]:[side<0?'稍后分配':'保持原分配',()=>{}]);
+  openPanel('浮桥暂存槽 · 2 颗金球',side<0?'送给谁？':'重新分配',summary(board)+'。下方是分配后的配重，左海豹，右企鹅。改派不扣步。',actions);
+  dialog.classList.add('dispatch');
+  dialog.oncancel=e=>{e.preventDefault();dialog.close();if(forced)rewind()};
+}
 function settleTide(){
   const a=anim;anim=null;
   if(a.reject){sync();return}
-  board=a.board;hammer=a.hammer;basket=a.basket;
+  if(a.dispatch)side=a.to;
+  else{board=a.board;hammer=a.hammer;basket=a.basket}
+  if(level.reserve&&canRoute()&&side<0){
+    say('暂存 2 颗金球 · 点暂存槽分配');sync();
+    if(!a.dispatch&&(!remaining()||!T.options(board,hammer).next().value||T.height(historySteps.at(-1).board,2))){
+      dispatchPanel();return;
+    }
+  }
   if(level.storm)combo=Math.max(combo,a.cleared);
   const points=T.count(level,board),win=T.won(level,board,side);
   const noMoves=!T.options(board,hammer,level.storm).next().value;
+  if(!win&&level.reserve&&canRoute()&&T.destinations(level).some(d=>T.won(level,board,d))){
+    say('两篮还没配平 · 点暂存槽改派就能上岸');sync();
+    if(!remaining()||noMoves)dispatchPanel();
+    return;
+  }
   if(win||!remaining()||noMoves){
     finished=true;sync();tone(win?540:316,win?1170:138,.38);
     if(win){
@@ -401,11 +442,13 @@ function settleTide(){
       const previous=saved.best[number],first=!previous,newStar=stars===3&&saved.best[number]<3;
       const last=number===ls.length-1;
       saved.best[number]=Math.max(saved.best[number],stars);
+      const earned=Voyage.record(saved,ls,number,stars,Port.day());
+      const badge=first&&ls.every((l,i)=>l.chapter!==level.chapter||saved.best[i]);
       if(!last)saved.current=number+1;save();
       const reefOpen=first&&level.chapter==='珊瑚海'&&Port.reefOpen(saved);
       const unlock=newStar&&Port.ornaments.find(([,threshold])=>Port.stars(saved)===threshold);
       const lamp=first&&level.beacon!=null?(Port.lamps(saved)===8?'灯船已点亮！':'灯船 '+Port.lamps(saved)+'/8'):'';
-      const reward=[lamp,previous&&stars>previous?'补星成功 +'+(stars-previous)+' ★':'',reefOpen?'珊瑚礁长成啦':'',first?'建材 +1 · 伙伴 +'+(level.targets?2:1):'',unlock?'解锁'+unlock[0]:''].filter(Boolean).join(' · ');
+      const reward=[lamp,badge?'获得'+level.chapter+'章徽':'',earned.length?'首页任务可领奖':'',previous&&stars>previous?'补星成功 +'+(stars-previous)+' ★':'',reefOpen?'珊瑚礁长成啦':'',first?'建材 +1 · 伙伴 +'+(level.targets?2:1):'',unlock?'解锁'+unlock[0]:''].filter(Boolean).join(' · ');
       say(level.targets?'两位伙伴都上岸啦！':level.turtle?'海龟获救！':'海豹获救！');
       openPanel(level.name+'　'+'★'.repeat(stars)+'☆'.repeat(3-stars),level.targets?'双舟救援成功！':level.turtle?'小海龟上岸啦！':'小海豹上岸啦！',
         (level.targets?summary(board):historySteps.length+' 步 · '+points+unit()+'入篮')+' · '+(stars===3?'三星救援！':usedHint?'不看提示再来一次吧':'再省一步可拿三星'),
@@ -424,6 +467,9 @@ function settleTide(){
     return;
   }
   if(level.targets){
+    if(level.reserve&&canRoute()){
+      say((side<0?'点暂存槽分配':routes[side]+' · 可改派')+' · '+(tasks(board)||summary(board)));sync();return;
+    }
     const locked=level.switchable&&!T.height(board,2);
     const routeLost=locked&&level.targets.some((goal,i)=>goal>level.balls.reduce((v,_,c)=>v+(T.lane(c,side)===i?T.weight(level,c):0),0));
     const chain=a.scores.at(-1);
@@ -487,6 +533,7 @@ for(let i=0;i<30;i++){
 }
 const gate=button(146,516,252,48,'切换中列',()=>{
   if(!canRoute()||anim||finished)return;
+  if(level.reserve){dispatchPanel();return}
   resetInput();side=1-side;tone(380,670);
   say('中列 '+T.weight(level,2)+' 点给'+animals[side]+' · 切换不扣步');sync();
 });
@@ -496,7 +543,7 @@ const menu=button(160,7,143,48,'选择关卡',()=>{
   openPanel('每日挑战 · '+level.name,'连续救援奖励','悬停或轻点特殊块可查看效果，不影响星级。每天首次挑战成功得 1 份建材。每连续七天，第 3 天额外得 1 份，第 7 天额外得 3 份。重玩只更新今日最高星。',[['继续挑战',()=>{}],['返回救援港',()=>visitPort()]]);
 });
 const home=button(4,6,151,49,'我的救援港',()=>visitPort());
-const port=createPortView(view,saved,{resume,challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK,ranking,player:Progression.players[slot]});
+const port=createPortView(view,saved,{resume,deck:()=>deck.show(),challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK,ranking,player:Progression.players[slot]});
 const audioButton=button(309,8,46,47,'关闭声音',()=>{muted=!muted;saved.silent=muted;save();tone(490,670);sync()});
 const restart=button(359,8,47,47,'重玩本关',replay);
 const undo=button(14,681,114,54,'撤回',rewind);
@@ -707,7 +754,9 @@ function lift(i,amount,t){
   if(p>=1)for(let z=0;z<4;z++)shine(29+z*28,top+50+15*Math.cos(t*3+z),6,white);
 }
 function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
-  const left=T.loads(level,b,side),right=r?T.loads(level,r.after,side):left;
+  const sending=anim?.dispatch,route=sending?anim.to:side;
+  if(sending)bank=smooth(clamp(dt/anim.duration));
+  const left=T.loads(level,b,side),right=sending?T.loads(level,b,route):r?T.loads(level,r.after,side):left;
   const loads=left.map((v,i)=>mix(v,right[i],bank));
   if(coast)fx.coast(coast,t);
   else{
@@ -730,14 +779,14 @@ function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
   tank(t,b,r);
   if(!anim&&Math.max(...level.balls.map((n,c)=>T.height(b,c)*48+26*(n-1)))<236){
     box(158,176,228,61,12,'#103553e8');
-    label(number===16?'两边都要达到目标':'中列可分流 · 入篮后锁定',272,195,16,gold);
+    label(level.reserve?(T.height(b,2)?'中列清空后 · 金球暂存':'点暂存槽 · 免费改派'):number===16?'两边都要达到目标':'中列可分流 · 入篮后锁定',272,195,16,gold);
     label('金球 1 点 · 粉珠 2 点',272,220,14);
   }
   drawBoard(t,b,pair,frac,r,u);
   if(a?.smash&&dt<.25)local(X(a.action[0]),Y(a.action[0])-30+dt*145,()=>drawTool(0,0),-1+dt*5,2);
   for(let c=0;c<5;c++){
     const i=T.lane(c,side);
-    box(cx(c)-19,505,38,7,3,colors[i],navy,1.3);
+    box(cx(c)-19,505,38,7,3,colors[i]||gold,navy,1.3);
   }
   const open=level.switchable&&T.height(b,2);
   const centers=[207,337],ys=loads.map((n,i)=>583+16*clamp(n/level.targets[i]));
@@ -750,15 +799,30 @@ function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
     box(x-58,y+27,116,14,6,colors[i],navy,2);
     for(let n=0;n<5;n++)line(x-43+n*22,y+30,x-49+n*22,y+37,'#12375188',4);
   }
+  if(level.reserve){
+    const ready=!T.height(b,2);
+    box(148,521,248,39,15,navy,gold,2);
+    if(!ready||side>=0)label(!ready?'暂存槽':routes[side],207,541,16,gold);
+    box(264,525,127,31,12,ready?gold:'#32576d');
+    label(!ready?'清空中列':side<0?'分配金球 ›':'改派金球 ›',327,541,15,ready?navy:white);
+  }else{
   const dir=side?'→':'←';
   box(148,521,248,39,15,navy,colors[side],2);
   label((T.height(b,2)?'中列 ':'已送 ')+dir+' '+animals[side],209,541,16,colors[side]);
   box(274,525,117,31,12,open?gold:'#32576d');
   label(open?'点此换向 ⇄':level.switchable?'已入篮':'固定分流',332,541,15,open?navy:white);
   path('M272 561L'+centers[side]+' 574',null,colors[side],4);
+  }
+  const place=(c,k,d,used)=>{
+    const i=c===2&&d===2?k:T.lane(c,d);
+    return i<0?[192+k*32,541]:seat(i,used[i]++);
+  };
+  const oldSlots=[0,0];
   for(const c of r?.basket??basket){
-    const i=T.lane(c,side);
-    for(let k=0;k<level.balls[c];k++)cargo(c,k,...seat(i,slots[i]++),.8);
+    for(let k=0;k<level.balls[c];k++){
+      const [x,y]=place(c,k,route,slots),[ox,oy]=place(c,k,side,oldSlots);
+      cargo(c,k,mix(ox,x,bank),mix(oy,y,bank)-(sending&&c===2?30*Math.sin(bank*Math.PI):0),.8);
+    }
   }
   for(let c=0;c<5;c++){
     if(!T.height(b,c))continue;
@@ -767,10 +831,10 @@ function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
       const y=ballY(b,c)-26*k,land=r&&!T.height(r.after,c);
       const p=clamp((u-.20-k*.025)/(land?.34:.29));
       if(land){
-        const [dx,dy]=seat(i,slots[i]++);
+        const [dx,dy]=place(c,k,side,slots);
         const py=mix(y,dy,p*p);
         cargo(c,k,mix(cx(c),dx,smooth(clamp((py-505)/(dy-505)))),py,1-p*.2);
-        if(k===0)fx.splash(dx,dy-8,u,colors[i]);
+        if(k===0)fx.splash(dx,dy-8,u,colors[i]||gold);
       }else cargo(c,k,cx(c),r?mix(y,ballY(r.after,c)-26*k,p*p):y);
     }
   }
@@ -780,7 +844,7 @@ function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
 }
 const burstTitle=r=>r.waves.length?'星浪连锁':r.bursts.length>1?'海星连爆':'海星爆破';
 function scene(t,dt){
-  const a=anim&&!anim.reject?anim:null;
+  const a=anim&&!anim.reject&&!anim.dispatch?anim:null;
   let pair=null,frac=0,r=null,u=0,b=board;
   if(a){
     const index=a.rounds.findLastIndex(s=>s.begin<=dt);
@@ -790,7 +854,7 @@ function scene(t,dt){
         a.seen=index;
         const n=index+1-Number(a.smash);
         const type=r.fusion?storm.names[r.fusion]:r.bursts.length?burstTitle(r):r.waves.length?'浮标横扫':r.cracked.length?'薄冰碎裂':r.beams.some(x=>x.cross)?'十字清场':r.beams.length?'四连穿透':n>1?n+' 连消！':n?'三消':'破冰';
-        say((n>1&&!type.includes('连消')?n+' 连消 · ':'')+type+' · '+(r.to>r.from?'入篮 +'+(r.to-r.from)+unit():'消除 '+(r.hit.length-r.cracked.length)+' 块'));
+        say((n>1&&!type.includes('连消')?n+' 连消 · ':'')+type+' · '+(level.reserve&&T.height(b,2)&&!T.height(r.after,2)?'金球进入暂存槽':r.to>r.from?'入篮 +'+(r.to-r.from)+unit():'消除 '+(r.hit.length-r.cracked.length)+' 块'));
         if(r.fusion)tone(180,1560,.47);
         else if(r.bursts.length)tone(1400,180,.39);
         else if(r.waves.length)tone(120,880,.36);
@@ -798,7 +862,7 @@ function scene(t,dt){
         else tone(470+index*90,760+index*100);
       }
     }else if(!a.smash){pair=a.action;frac=mix(a.offset,1,smooth(clamp(dt/.15)))}
-  }else if(anim){pair=anim.action;frac=anim.offset?anim.offset*(1-smooth(clamp(dt/.26))):Math.sin(Math.PI*clamp(dt/.26))*.87}
+  }else if(anim?.reject){pair=anim.action;frac=anim.offset?anim.offset*(1-smooth(clamp(dt/.26))):Math.sin(Math.PI*clamp(dt/.26))*.87}
   else if(drag&&drag.to!==null&&!armed){pair=[drag.i,drag.to];frac=drag.frac}
   const bank=r?smooth(clamp((u-.54)/.22)):0;
   const points=r?mix(r.from,r.to,bank):T.count(level,b);
@@ -865,7 +929,10 @@ function scene(t,dt){
   }
   topBar(points,number,level,remaining(),'冰湾三消');footer();
 }
+const deck=createVoyageView(view,saved,{slot,reef,penguin,save,openPanel,load,map,visitPort,
+  resume,port,resetInput,storage:()=>storageOK,active:()=>historySteps.length>0});
 function tick(now){
+  if(deck.open){deck.draw(fx.reduce.matches?0:now*.001);requestAnimationFrame(tick);return}
   if(port.open){port.scene(now*.001);requestAnimationFrame(tick);return}
   // 系统减少动态效果模式下保留操作结果与文字反馈，省去中间演出。
   if(fx.reduce.matches&&anim)settleTide();
@@ -884,15 +951,19 @@ function tick(now){
 }
 function followLink(){
   const cup=/^#cup([1-6]?)$/.exec(location.hash);
+  const front=location.hash==='#home';
   const rank=location.hash==='#rank',harbor=rank||location.hash==='#port';
-  const n=harbor||cup?saved.current:Number(location.hash.slice(1))-1;
+  const n=front||harbor||cup?saved.current:Number(location.hash.slice(1))-1;
   if(!Number.isInteger(n)||!ls[n])return false;
-  dialog.close();load(n);if(harbor)visitPort();if(rank)ranking();
+  dialog.close();load(n);if(front)deck.show();if(harbor)visitPort();if(rank)ranking();
   if(cup){if(cup[1])startCup(Number(cup[1])-1);else cupList()}
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
+  try{history.replaceState({deck:front},'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
   return true;
 }
 window.addEventListener('hashchange',followLink);
-if(!followLink())load(saved.current);
+if(!followLink()){
+  const front=history.state?.deck!==false;
+  load(saved.current);if(front)deck.show();
+}
 requestAnimationFrame(tick);
 })();
