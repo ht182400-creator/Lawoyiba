@@ -11,7 +11,7 @@ const report=['# 主线难度审计 · '+L.length+' 关','',
 for(const [n,l] of L.entries()){
   const moves=[...T.options(l.board,l.hammer)].map(m=>{
     const left=Math.min(...T.routes(l,l.board).map(d=>T.won(l,m.board,d)?0:
-      H[n][d+':'+Number(m.hammer)+m.board]?.[0]??Infinity));
+      H.get(l)[d+':'+Number(m.hammer)+m.board]?.[0]??Infinity));
     return {cost:left+1,hammer:m.action.length===1};
   });
   const ratio=isHammer=>{

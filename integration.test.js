@@ -29,12 +29,12 @@ test('PORT-02 分流前可切换，放球后锁定，不重分已入篮的球',(
   assert.deepEqual(T.routes(l,l.board),[0,1]);
   assert.deepEqual(T.routes(l,b,0),[0]);assert.deepEqual(T.routes(l,b,1),[1]);
   assert.deepEqual(T.loads(l,b,0),[2,0]);assert.deepEqual(T.loads(l,b,1),[0,2]);
-  assert.equal(S.hint(T,tables[17],l,b,true,3,0),null);
-  assert.ok(S.hint(T,tables[17],l,b,true,3,1));
+  assert.equal(S.hint(T,tables.get(levels[17]),l,b,true,3,0),null);
+  assert.ok(S.hint(T,tables.get(levels[17]),l,b,true,3,1));
 });
 test('PORT-03 每个提示都能在标注步数内沿表通关',()=>{
-  tables.forEach((table,n)=>{
-    const l=levels.concat(require('./port-state').daily,require('./port-state').cup)[n];
+  require('./content.cjs').all.forEach(l=>{
+    const table=tables.get(l);
     for(const [key,[steps,...action]] of Object.entries(table)){
       const dir=Number(key[0]),hammer=key[2]==='1',board=key.slice(3);
       const o=T.move(board,action,hammer,l.storm);
@@ -47,18 +47,18 @@ test('PORT-03 每个提示都能在标注步数内沿表通关',()=>{
 test('PORT-04 提示能主动推荐换向，步数不足时不给错误解',()=>{
   for(const i of [17,18,19]){
     const l=levels[i];
-    const tip=S.hint(T,tables[i],l,l.board,true,l.moves,l.start);
+    const tip=S.hint(T,tables.get(levels[i]),l,l.board,true,l.moves,l.start);
     assert.equal(tip.side,1-l.start);assert.equal(tip.steps,l.par);
-    assert.equal(S.hint(T,tables[i],l,l.board,true,l.par-1,l.start),null);
+    assert.equal(S.hint(T,tables.get(levels[i]),l,l.board,true,l.par-1,l.start),null);
   }
 });
 test('GAP-07 第 16 关和第 8 关无解状态仅查表，无搜索',()=>{
-  const l=levels[7],bad=[...T.options(l.board,true)].find(s=>!tables[7]['0:'+Number(s.hammer)+s.board]&&!T.won(l,s.board));
+  const l=levels[7],bad=[...T.options(l.board,true)].find(s=>!tables.get(levels[7])['0:'+Number(s.hammer)+s.board]&&!T.won(l,s.board));
   assert.ok(bad);
   const start=performance.now();
   for(let i=0;i<1000;i++){
-    assert.equal(S.hint(T,tables[15],levels[15],levels[15].board,true,5,0).steps,4);
-    assert.equal(S.hint(T,tables[7],l,bad.board,bad.hammer,4,0),null);
+    assert.equal(S.hint(T,tables.get(levels[15]),levels[15],levels[15].board,true,5,0).steps,4);
+    assert.equal(S.hint(T,tables.get(levels[7]),l,bad.board,bad.hammer,4,0),null);
   }
   const elapsed=performance.now()-start;
   process.stdout.write('2000 lookups '+elapsed.toFixed(2)+' ms\n');
@@ -70,6 +70,15 @@ for(const tide of [false,true])test('GAP-04 '+(tide?'三消':'拆扣')+' 主页�
   t.after(()=>server.close());
   const url='http://127.0.0.1:'+server.address().port+'/';
   const r=await fetch(url);assert.equal(r.status,200);assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+  if(tide){
+    assert.equal(r.headers.get('x-bay-packs'),'1');
+    for(const name of require('./offline-files.json')){
+      assert.equal((await fetch(url+name,{method:'HEAD'})).status,200,name);
+    }
+    for(const name of ['tide-levels.js','content/index.json','pack-main-999.js']){
+      assert.equal((await fetch(url+name)).status,404,name);
+    }
+  }
   const html=await r.text();
   const scripts=[...html.matchAll(/src="([^"]+)"/g)].map(m=>m[1]);
   assert.ok(scripts.includes(tide?'tide.js':'demo.js'));

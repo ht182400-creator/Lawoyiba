@@ -39,7 +39,7 @@ for(const [i,l] of P.daily.entries())test('DAILY-0'+(i+1)+' '+l.name+' 可独立
   assert.equal(T.matches(l.board).hit.length,0);
   const plan=T.solve(l,l.board,l.hammer,l.moves);
   assert.equal(plan.length,l.par);
-  const tip=S.hint(T,require('./tide-hints')[levels.length+i],l,l.board,l.hammer,l.moves,0);
+  const tip=S.hint(T,require('./tide-hints').get(l),l,l.board,l.hammer,l.moves,0);
   assert.equal(tip.steps,l.par);
   assert.deepEqual(tip.action,plan[0]);
 });

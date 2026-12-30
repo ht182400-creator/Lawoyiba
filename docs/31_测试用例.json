@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.12",
+  "version": "v0.12.1",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 157,"gap": 1,"total": 158},
+  "caseCount": {"automated": 165,"gap": 1,"total": 166},
   "cases": [
     {
       "id": "ORG-01",
@@ -2393,6 +2393,102 @@
       "steps": ["独立页面注入重复落球列，关闭提示并重试撤回，选择重开"],
       "expected": {"result": "未覆盖棋盘、旧记录及星数，重开可继续游戏"},
       "automation": "node browser-check.cjs --recovery-only",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-01",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "目录与具名数据",
+      "input": {"version": "v0.12.1"},
+      "steps": ["比对主线、每日和杯赛的 ID 与轻目录"],
+      "expected": {"result": "73 张棋盘合法，目录不携带棋盘及提示正文"},
+      "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-02",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "重排与重复 ID",
+      "input": {"version": "v0.12.1"},
+      "steps": ["反转第一包关卡顺序，再添加重复关卡"],
+      "expected": {"result": "旧数字链接与开关保持，重复 ID 拒绝"},
+      "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-03",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "包内寻址与版本",
+      "input": {"version": "v0.12.1"},
+      "steps": ["重排包内条目，分别替换模式、包号与版本"],
+      "expected": {"result": "按 ID 还原，整包错配拒绝"},
+      "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-04",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "缺失或错误提示",
+      "input": {"version": "v0.12.1"},
+      "steps": ["删除提示，或替换为相邻关、旧版本、其他表"],
+      "expected": {"result": "仅该关提示失效，其他关可用"},
+      "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-05",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "缓存和重试",
+      "input": {"version": "v0.12.1"},
+      "steps": ["首次失败后重试，两次并发读取、访问三个包并回访第一包"],
+      "expected": {"result": "失败可恢复，并发去重，最多缓存两个解析包，版本不符不复用"},
+      "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-06",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "异常隔离与图鉴",
+      "input": {"version": "v0.12.1"},
+      "steps": ["注入缺关、棋盘损坏及重复 ID，并对照完整主线图鉴"],
+      "expected": {"result": "坏关单独隔离，其余可玩，图鉴一致"},
+      "automation": "node --test packs.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-07",
+      "level": "浏览器",
+      "module": "pack-navigation.js / browser-check.cjs",
+      "technique": "等价类与异常输入",
+      "title": "浏览器切包与降级",
+      "input": {"version": "v0.12.1"},
+      "steps": ["拦截第二包，重试成功后延迟第三包，再测试错版提示"],
+      "expected": {"result": "当前包按需加载，迟到请求不覆盖新局，缺提示仍可手动三星"},
+      "automation": "node browser-check.cjs --packs-only",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-08",
+      "level": "单元",
+      "module": "content.cjs / pack-store.js / packs.test.js",
+      "technique": "等价类与异常输入",
+      "title": "具名配置必填项",
+      "input": {"version": "v0.12.1"},
+      "steps": ["移除开关与篮数，注入越界教学起手或重复槽位"],
+      "expected": {"result": "配置编译阶段拒绝，防止按位置推断"},
+      "automation": "node --test packs.test.js",
       "status": "PASS"
     }
   ]

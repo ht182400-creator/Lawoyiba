@@ -1,0 +1,12 @@
+2026-12-30T08:39:11.728Z PASS CAP-11 isolated invalid level, safe startup, map, resume, old save and reload
+2026-12-30T08:39:16.898Z PASS CAP-19 corrupt undo rejected, current board, stars and restart
+2026-12-30T08:40:26.366Z PASS HOME-01 dispatch, return, undo, wrong last choice, split, tasks, migration and album
+2026-12-30T08:40:58.983Z PASS FX-04 chains, star replay, region, reduced motion, keyboard and narrow screen
+2026-12-30T08:41:43.749Z PASS BAY-43 v1 recovery, star hunt, beacon required, roster pages
+2026-12-30T08:42:25.866Z PASS four local slots, cancel, switch, replay, tied stars and old save
+2026-12-30T08:43:39.075Z PASS port build, pets, daily repeat, resume, legacy, full harbor, day/night and fireworks
+2026-12-30T08:44:28.160Z PASS reef map, 20 save, no hammer, stars, undo, daily return, turtle and roster
+2026-12-30T08:45:07.130Z PASS tile descriptions: daily buoy, mouse, keyboard, taps, drag, hammer, stars and 320px
+2026-12-30T08:46:39.590Z PASS chart 9 chapters x 11 sizes, safe areas, help, last level, return
+2026-12-30T08:48:14.957Z PASS storm 6 gold, practice, retry, undo, port, resume and reload
+2026-12-30T08:48:57.365Z PASS old save, routing lock, undo, hammer, hint, 1/2 stars, offline mouse, storage disabled

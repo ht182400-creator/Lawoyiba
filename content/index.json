@@ -1,0 +1,10 @@
+{
+  "rulesVersion": 1,
+  "packs": [
+    "main-001",
+    "main-002",
+    "main-003",
+    "daily-001",
+    "cup-001"
+  ]
+}

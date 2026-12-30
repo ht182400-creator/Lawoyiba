@@ -1,19 +1,21 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
-const HOST='127.0.0.1', VERSION='0.12';
+const HOST='127.0.0.1', VERSION='0.12.1';
 const mime={html:'text/html',css:'text/css',js:'text/javascript'};
 const log=(level,text)=>process.stderr.write('['+new Date().toISOString()+'] '+level+' '+text+'\n');
 /** 为两个试玩入口提供独立的文件清单，测试可绑定系统分配的临时端口。 */
 export function makeServer(tide){
   const home=tide?'tide.html':'index.html';
   const files=new Set(['index.html','rules.js','bay-view.js','demo.js']);
-  if(tide)for(const f of ['tide.html','tide.css','tide-rules.js','tide-levels.js','tide-state.js','tide-hints.js','tide.js'])files.add(f);
+  if(tide)for(const f of createRequire(import.meta.url)('./offline-files.json'))files.add(f);
   return createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'");
     res.setHeader('X-Bay-Game',home+'@'+VERSION);
+    if(tide)res.setHeader('X-Bay-Packs','1');
     if(!['HEAD','GET'].includes(req.method))return res.writeHead(405,{Allow:'GET, HEAD'}).end();
     const file=req.url.split('?')[0].slice(1)||home;
     if(!files.has(file))return res.writeHead(404).end();

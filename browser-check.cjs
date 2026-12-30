@@ -15,9 +15,10 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     page.on('pageerror',e=>errors.push(String(e)));
     page.setDefaultTimeout(12000);
     const cdp=await page.context().newCDPSession(page);
-    const btn=name=>page.getByRole('button',{name,exact:typeof name==='string'}).tap();
+    const ready=()=>page.locator('main[aria-busy="false"]').waitFor();
+    const btn=async name=>{await page.getByRole('button',{name,exact:typeof name==='string'}).tap();await ready()};
     const cell=i=>page.locator('.cell').nth(i);
-    const status=()=>page.locator('#status').textContent();
+    const status=async()=>{await ready();return page.locator('#status').textContent()};
     const stop=()=>page.waitForFunction(()=>document.querySelector('dialog').open||!document.querySelector('[aria-label="提示"]').disabled);
     const go=async n=>{await page.goto(origin+'tide.html#'+n);await page.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name),levels[n-1].name)};
     const snap=async name=>{if(process.argv.includes('--screens')){await page.waitForTimeout(180);await page.screenshot({path:name+'.png'})}};
@@ -33,7 +34,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     }
     // 独立进行无鼠标通关，逐关轮换屏幕，检查结算按钮实际可达。
     if(process.argv.includes('--keyboard-only')){
-      const key=name=>page.getByRole('button',{name,exact:typeof name==='string'}).press('Enter');
+      const key=async name=>{await page.getByRole('button',{name,exact:typeof name==='string'}).press('Enter');await ready()};
       const wait=stop;
       await page.emulateMedia({reducedMotion:'reduce'});
       await page.goto(origin+'tide.html#home');
@@ -44,7 +45,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
        let board=l.board,h=l.hammer,side=l.start;
        assert.ok((await page.locator('#status').innerText()).startsWith(l.name),l.name);
        for(let j=0;j<l.par;j++){
-         const p=S.hint(T,tables[i],l,board,h,l.moves-j,side);
+         const p=S.hint(T,tables.get(l),l,board,h,l.moves-j,side);
          if(!l.reserve&&side!==p.side){await key(/点击切换/);side=p.side}
          if(p.action.length===1)await key('破冰锤');
          for(const a of p.action)await cell(a).press('Enter');
@@ -64,7 +65,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
        assert.ok(ok,l.name+' '+width+' '+await page.locator('dialog').innerText());
        log('PASS keyboard '+(i+1)+' '+l.name);
        if(i===levels.length-1){await snap('voyage-win');break}
-       await page.locator('dialog button').first().press('Enter');
+       await page.locator('dialog button').first().press('Enter');await ready();
       }
       await key('回港建设');await key('返回首页');await key('任务中心');
       await key(/领取建材 \+3/);await key(/领取建材 \+1/);await key('返回首页');
@@ -412,6 +413,54 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.deepEqual(errors,[]);log('PASS HOME-01 dispatch, return, undo, wrong last choice, split, tasks, migration and album');
     }
     // 使用隔离页面替换响应，保持磁盘棋盘和玩家存档不变。
+    async function packCheck(){
+      const p=await b.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+      p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(String(e)));
+      const seen=[],url=origin+'tide.html#';
+      p.on('request',r=>{if(r.url().includes('/pack-'))seen.push(r.url().split('/').pop())});
+      const current=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v2')).currentId);
+      const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+      const at=n=>p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)
+        &&!document.querySelector('main').inert,levels[n-1].name);
+      const second='**/pack-main-002.js';
+      await p.goto(url+'1');await at(1);
+      assert.deepEqual(seen,['pack-main-001.js']);
+      await p.route(second,r=>r.abort());
+      await p.goto(url+'bay-0021');
+      await p.getByRole('button',{name:'重试加载'}).waitFor();
+      assert.equal(await current(),'bay-0001');
+      await p.unroute(second);await tap('重试加载');await at(21);
+      assert.equal(await current(),'bay-0021');
+      // 故意让 41 的回包晚于 1，不能把玩家送回已取消的关卡。
+      let release,started;
+      const gate=new Promise(r=>release=r),arrived=new Promise(r=>started=r);
+      await p.route('**/pack-main-003.js',async route=>{
+        const res=await route.fetch();started();await gate;await route.fulfill({response:res});
+      });
+      await p.goto(url+'41');
+      await Promise.race([arrived,p.waitForTimeout(6000).then(()=>{throw Error('未请求第三包')})]);
+      await p.goto(url+'1');await at(1);
+      const response=p.waitForResponse('**/pack-main-003.js');
+      release();await response;await p.waitForLoadState('networkidle');
+      assert.equal(await current(),'bay-0001');
+      await p.unroute('**/pack-main-003.js');
+      await p.goto(url+'41');await at(41);await tap('提示');
+      assert.match(await p.locator('#status').innerText(),/沿箭头/);
+      await p.route('**/pack-main-001.js',async route=>{
+        const res=await route.fetch(),body=await res.text();
+        await route.fulfill({response:res,body:body.replace('"key":"main/bay-0001/', '"key":"wrong/bay-0001/')});
+      });
+      await p.reload();await p.goto(url+'1');await at(1);await tap('提示');
+      assert.match(await p.locator('#status').innerText(),/提示暂不可用/);
+      for(const i of [17,18,25,26]){
+        await p.locator('.cell').nth(i).tap();
+        await p.waitForFunction(()=>document.querySelector('dialog').open||!document.querySelector('[aria-label="提示"]').disabled);
+      }
+      assert.match(await p.locator('dialog b').innerText(),/★★★/);
+      await p.close();assert.deepEqual(errors,[]);
+      log('PASS PKG-07 current pack only, missing pack retry, stale reply, ID links, no hint still 3 stars');
+    }
+    if(process.argv.includes('--packs-only')){await packCheck();return}
     async function recoveryCheck(){
       const testPage=await b.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
       testPage.setDefaultTimeout(5000);
@@ -419,12 +468,17 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       const click=name=>testPage.getByRole('button',{name,exact:typeof name==='string'}).tap();
       const saved=()=>testPage.evaluate(()=>localStorage.getItem('seal.tide.v2'));
       const panel=testPage.locator('dialog[open]');
-      const file='**/tide-levels.js';
+      const file='**/pack-main-*.js';
       await testPage.route(file,async route=>{
         const res=await route.fetch();
-        const body=(await res.text()).replace("'11211',5,3,'粉色珍珠","'10211',5,3,'粉色珍珠")
-          .replace("'21212',4,2,'左篮救海豹","'21212',5,2,'左篮救海豹").replace('[],[2,2],0]','[],[2,2,1],0]').replace('[1,3],[5,2],-1,null,null,true,false]', '[1,3],[],-1,null,null,true,false]');
-        await route.fulfill({response:res,body});
+        const body=await res.text(),start=body.indexOf(')({')+2,end=body.lastIndexOf(');');
+        const data=JSON.parse(body.slice(start,end));
+        for(const {level:l} of data.entries){
+          if(l.link===13)l.balls[1]=0;
+          if(l.link===17)Object.assign(l,{targets:[2,2,1],goal:5,baskets:3});
+          if(l.link===41)l.targets=[];
+        }
+        await route.fulfill({response:res,body:body.slice(0,start)+JSON.stringify(data)+body.slice(end)});
       });
       await testPage.goto(origin+'tide.html#17');
       assert.match(await panel.innerText(),/当前版本只支持单篮/);
@@ -481,6 +535,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     if(process.argv.includes('--home-only')){await homeCheck();return}
     if(!process.argv.includes('--journey-only')){
     await recoveryCheck();
+    await packCheck();
     await homeCheck();
     await effectsCheck();
     await islandCheck();
@@ -503,7 +558,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       if(n===16)await snap('harbor-first');
       if(n===19)await snap('harbor-final');
       for(let j=0;j<l.par;j++){
-        const plan=S.hint(T,tables[n],l,board,h,l.moves-j,side);
+        const plan=S.hint(T,tables.get(l),l,board,h,l.moves-j,side);
         assert.ok(plan,l.name);
         if(!l.reserve&&plan.side!==side){await btn(/点击切换/);side=plan.side}
         if(n===0&&j===0){

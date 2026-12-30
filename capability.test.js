@@ -1,8 +1,6 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const vm=require('node:vm');
 const T=require('./tide-rules'),levels=require('./tide-levels');
 const Port=require('./port-state'),P=require('./progression');
 
@@ -89,14 +87,12 @@ test('CAP-06 目录容量样本仍允许 3 篮元数据',()=>{
 });
 
 test('CAP-07 浏览器载入正式关卡前拦截非法配置',()=>{
-  const code=fs.readFileSync(__dirname+'/tide-rules.js','utf8')+'\n'+
-    fs.readFileSync(__dirname+'/tide-levels.js','utf8').replace(
-      '].map(([id,chapter',
-      ",['bay-9999','测试','入门','非法三篮','A'.repeat(30),'21212',5,2,'','',[],[2,2,1]]].map(([id,chapter"
-    );
-  const issues=vm.runInNewContext(code+'\nTideLevelIssues',{}, {timeout:2000});
-  assert.equal(issues.size,1);
-  assert.match(issues.get('bay-9999'),/两个正整数目标/);
+  const P=require('./pack-store'),catalog=require('./tide-catalog');
+  const data=structuredClone(require('./pack-main-001'));
+  data.entries[16].level=triple;
+  const checked=P.inspect(data,levels[16],catalog,T);
+  assert.equal([...checked.values()].filter(r=>r.error).length,1);
+  assert.match(checked.get(triple.id).error,/两个正整数目标/);
 });
 
 test('CAP-08 空球道没有珍珠奖励，重复珍珠、空灯珠均拒绝',()=>{

@@ -20,5 +20,5 @@ try {
       } finally { $stream.Dispose() }
     }
   } finally { $archive.Dispose() }
-  Move-Item -LiteralPath $temporary -Destination (Join-Path $PSScriptRoot '冰湾三消-v0.12-离线试玩.zip') -Force
+  Move-Item -LiteralPath $temporary -Destination (Join-Path $PSScriptRoot '冰湾三消-v0.12.1-离线试玩.zip') -Force
 } finally { Pop-Location }

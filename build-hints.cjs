@@ -1,6 +1,6 @@
 'use strict';
 // 发布时穷举关卡步数上限内可达的局面。只发布有解局面的最短下一步。
-const T=require('./tide-rules'),levels=require('./tide-levels');
+const T=require('./tide-rules'),C=require('./content.cjs'),P=require('./pack-store');
 const fs=require('node:fs');
 function build(l){
   const problems=T.validate(l);
@@ -26,8 +26,33 @@ function build(l){
   process.stdout.write(l.name+' '+seen.size+' states, '+Object.keys(table).length+' hints\n');
   return table;
 }
-const source="'use strict';\n// 自动生成，请运行 node build-hints.cjs 更新。\nconst TideHints="+JSON.stringify(levels.concat(require('./port-state').daily,require('./port-state').cup).map(build))+";\nif(typeof module!=='undefined')module.exports=TideHints;\n";
-const path=__dirname+'/tide-hints.js';
-if(process.argv.includes('--check')){
-  if(source!==fs.readFileSync(path,'utf8').replaceAll('\r\n','\n'))throw Error('提示表过期');
-}else fs.writeFileSync(path,source);
+// 先验证和求解全部配置，再写入发布文件。目录不包含棋盘和提示正文。
+const catalog=[],packs=new Map(),output=new Map();
+for(const level of C.all){
+  const {packId,mode,contentVersion,rulesVersion}=level;
+  const table=build(level);
+  if(!packs.has(packId))packs.set(packId,{packId,mode,contentVersion,rulesVersion,entries:[]});
+  packs.get(packId).entries.push({level,hints:{key:P.key(level),table}});
+  const {board,balls,pearls,tip,clue,hammer,switchable,start,goal,...meta}=level;
+  catalog.push({...meta,levelStamp:P.stamp(level),hintStamp:P.stamp(table)});
+}
+const header="'use strict';\n// 由 node build-hints.cjs 生成。\n";
+for(const [id,data] of packs){
+  const body="(function(data){if(typeof module!=='undefined')module.exports=data;else document.currentScript.payload=data})(";
+  output.set('pack-'+id+'.js',header+body+JSON.stringify(data)+');\n');
+}
+const files=['tide.html','tide.js','tide.css','tide-rules.js','demo.js','index.html','rules.js',...output.keys()];
+// 已运行的早期 4189 服务只允许原文件名。单独兼容入口不随新版离线包发布。
+output.set('tide-levels.js',header+
+  "if(typeof module!=='undefined')module.exports=require('./content.cjs').main;\n"+
+  'else document.currentScript.payload='+JSON.stringify(Object.fromEntries(packs))+';\n');
+output.set('offline-files.json',JSON.stringify(files)+'\n');
+output.set('tide-catalog.js',header+'const TideCatalog='+JSON.stringify(catalog)+';\n'+
+  "const TideLevels=TideCatalog.filter(l=>l.mode==='main'),TideLevelIssues=new Map();\n"+
+  "if(typeof module!=='undefined')module.exports=TideCatalog;\n");
+for(const [name,source] of output){
+  const path=__dirname+'/'+name;
+  if(process.argv.includes('--check')){
+    if(source!==fs.readFileSync(path,'utf8').replaceAll('\r\n','\n'))throw Error(name+' 已过期');
+  }else fs.writeFileSync(path,source);
+}
