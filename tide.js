@@ -57,13 +57,14 @@ const TidePacks=(()=>{
   }
   // 最早的本机服务没有版本响应头，也不允许新增路径，只能整包读取 tide-levels.js。
   // 这类入口可能通过 localhost、127.0.0.1 或局域网地址打开，所以不判断主机名：
-  // 分包读取失败后才尝试整包，无论成功失败本页只尝试一次，成功部分按包复用。
+  // 分包读取失败后才尝试整包。并发读共享请求，成功结果在本页复用，失败后可重新读取。
   let legacy;
   async function read(meta){
     try{
       return await scriptData('pack-'+meta.packId+'.js');
     }catch(error){
       legacy??=scriptData('tide-levels.js',4000).catch(compat=>{
+        legacy=null;
         console.warn('兼容包不可用，尝试直接读取分包',compat.message);
         return null;
       });
@@ -110,7 +111,12 @@ function createNavigation(enter,unavailable){
     main.inert=value;
     main.setAttribute('aria-busy',String(value));
   }
-  /** persist 为 false 时只装载不写存档指针，供出错兜底时垫底使用。 */
+  /** 切回首页时取消尚未提交的导航。包可留在缓存，迟到结果不会切换页面。 */
+  function cancel(){
+    ticket++;
+    busy(false);
+  }
+  /** persist 为 false 时只装载，继续闯关时沿用存档指针。 */
   async function load(n,day=null,after,persist=true){
     const current=++ticket;
     const meta=day==='cup'?Port.cup[n]:day===null?TideLevels[n]:Port.daily[Port.index(day)];
@@ -121,7 +127,7 @@ function createNavigation(enter,unavailable){
     }catch(error){
       if(current===ticket){
         busy(false);
-        unavailable(meta,error.message,()=>load(n,day,after));
+        unavailable(meta,error.message,()=>load(n,day,after,persist));
       }
       return;
     }
@@ -141,7 +147,7 @@ function createNavigation(enter,unavailable){
       store.get(following).catch(error=>console.warn('预取失败，进入时重试',error.message));
     }
   }
-  return {load,table:l=>tables.get(l)};
+  return {load,cancel,table:l=>tables.get(l)};
 }
 
 'use strict';
@@ -1441,7 +1447,7 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
   const title=node(root,'h1','deck-title','冰湾三消');
   node(title,'span','','浮 桥 远 航');
   const identity=action(root,'identity','',album),score=action(root,'points','',()=>visitPort());
-  const play=action(root,'sail','',()=>{hide();resume()});
+  const play=action(root,'sail','',resume);
   const links=node(root,'div','deck-links');
   function link(name,d,fn){
     const button=action(links,'','',fn);button.setAttribute('aria-label',name);
@@ -1680,23 +1686,19 @@ function unavailable(next,reason,retry){
   const valid=i=>ls[i]&&!TideLevelIssues.has(ls[i].id)&&(!retry||ls[i].packId!==next.packId);
   const fallback=valid(saved.current)?saved.current:ls.findIndex((_,i)=>valid(i));
   const keep=level&&!finished;
-  // 首页下方需要一关垫底才能恢复绘制。垫底关不写存档指针，玩家点“继续闯关”时再按存档关号重读。
-  const back=()=>{
-    if(!keep)return load(fallback,null,deck.show,false);
-    if(dailyDay!==null)visitPort();
-    deck.show();
-  };
-  const actions=fallback<0?[['重新加载',()=>location.reload()]]:[
-    keep?['返回当前页面',()=>{}]:['打开第 '+ls[fallback].link+' 关',()=>load(fallback)],
-    ['返回首页',back]
-  ];
+  const actions=[];
+  if(keep)actions.push(['返回当前页面',()=>{}]);
+  else if(fallback>=0)actions.push(['打开第 '+ls[fallback].link+' 关',()=>load(fallback)]);
+  actions.push(['返回首页',showHome]);
   if(retry)actions.push(['重试加载',retry]);
   openPanel(next?.name||'救援航线','本关暂不可用',reason+'。已获得的星星和奖励会保留。',actions);
-  // Esc 与“返回首页”一致，不触发可能写档或刷新页面的首按钮。
-  dialog.oncancel=e=>{e.preventDefault();if(fallback>=0)back()};
+  dialog.oncancel=e=>{e.preventDefault();showHome()};
   return false;
 }
-const {load,table}=createNavigation(enter,unavailable);
+const {load,cancel,table}=createNavigation(enter,unavailable);
+function showHome(){
+  dialog.close();cancel();deck.show();
+}
 function enter(n,day,next,persist=true){
   deck.hide();port.hide();
   dailyDay=day;
@@ -1779,27 +1781,27 @@ function openPanel(header,title,text,actions,won=false){
   dialog.showModal();
 }
 function help(){
-  if(level.storm){
+  if(level?.storm){
     openPanel('风暴杯 · 组合技','相邻道具直接交换','不必凑三连。海星配浮标，横扫海星落点及上下两排。双海星各自炸开两格内的菱形区域。双浮标同时清掉各自的行和列。清空整列让金球和珍珠入篮，达标救出海龟。',[['继续比赛',()=>{}],['风暴杯选关',()=>cupList()]]);
     const note=document.createElement('p');
     note.textContent='金牌目标 · 在一次交换及连消中清掉 '+level.gold+' 块，并在限步内获救。碎冰不算消除。提示只指向最短通关路线，本局使用后不能夺金。';
     dialog.insertBefore(note,dialog.querySelector('button'));return;
   }
-  openPanel('冰湾三消 · 救援手册',level.turtle?'海星连锁，救出海龟':'清空整列，拉起伙伴','', [['继续救援',()=>{}],['选择关卡',()=>map()]]);
+  openPanel('冰湾三消 · 救援手册',level?.turtle?'海星连锁，救出海龟':'清空整列，拉起伙伴','', [[deck.open?'返回首页':'继续救援',()=>{}],['选择关卡',()=>map()]]);
   const p=document.createElement('div');p.className='intro';
-  for(const str of level.reserve?[
+  for(const str of level?.reserve?[
     '清空中列，金球先落在暂存槽。可以立刻分配，也可等其他列落球后再决定。',
     '点槽位可免费改派。'+(level.split?'各送一颗会给两篮各加 1 点。':'两颗球要一起送。'),
     '两篮分别达标才能上岸。不看提示，在 '+level.par+' 步内过关得三星。'
-  ]:level.turtle?[
+  ]:level?.turtle?[
     '交换相邻方块，把带海星的方块和同色块连成一排。海星会炸开以自己为中心的 3×3 范围。',
     '锤击、浮标和其他海星也能引爆海星。范围重叠时，冰块只碎一层。',
     '清空整列让金球（1 点）和粉珠（2 点）入篮。第 23 关不能用锤，第 24 关还需清空海星。',
     '本关不用提示，'+level.par+' 步内过关得三星。撤回不扣星。'
-  ]:level.targets?['左两列进橙篮救海豹，右两列进青篮救企鹅，两边分别达标。','第 18 关起，点棋盘下方的分流板，切换中列去向。改道不花步数。','中列落球后不能改道，撤回到落球前可以重选。金球 1 点，粉珠 2 点。','滑动或点两块交换，锤子花一步。不用提示，在 '+level.par+' 步内获救可得三星。']:['滑动或先后点相邻方块。横竖三连消除，四连穿列，五连或交叉清十字。','05 起每局一锤，花一步直接敲掉一块，包括冰罩。','09 起雪花块首次被消只碎冰。13 起粉色珍珠值 2 点，金球值 1 点。','15 起金色双箭头浮标被消或被锤，横扫所在行，也能震碎薄冰。','通关一星，不看提示二星，再用 '+level.par+' 步以内通关得三星。撤回不扣星。']){
+  ]:level?.targets?['左两列进橙篮救海豹，右两列进青篮救企鹅，两边分别达标。','第 18 关起，点棋盘下方的分流板，切换中列去向。改道不花步数。','中列落球后不能改道，撤回到落球前可以重选。金球 1 点，粉珠 2 点。','滑动或点两块交换，锤子花一步。不用提示，在 '+level.par+' 步内获救可得三星。']:['滑动或先后点相邻方块。横竖三连消除，四连穿列，五连或交叉清十字。','05 起每局一锤，花一步直接敲掉一块，包括冰罩。','09 起雪花块首次被消只碎冰。13 起粉色珍珠值 2 点，金球值 1 点。','15 起金色双箭头浮标被消或被锤，横扫所在行，也能震碎薄冰。','通关一星，不看提示二星，再在'+(level?' '+level.par+' 步以内':'三星步数内')+'通关得三星。撤回不扣星。']){
     const item=document.createElement('p');item.textContent=str;p.appendChild(item);
   }
-  if(level.beacon!=null||level.clearStars){
+  if(level?.beacon!=null||level?.clearStars){
     const goal=document.createElement('p');
     goal.textContent=[level.beacon!=null?'金环中的灯珠值 2 点，必须清空第 '+(level.beacon+1)+' 列，让它入篮。':'',level.clearStars?'还要引爆棋盘上所有海星。':''].join('');
     p.prepend(goal);
@@ -1809,22 +1811,23 @@ function help(){
   p.appendChild(tip);
   dialog.insertBefore(p,dialog.querySelector('button'));
 }
-function map(chapter=Chart.chapterOf(number)){
-  Chart.show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,onDeck:deck.open,cup:cupList});
+function map(chapter){
+  const current=deck.open?saved.current:number;
+  Chart.show({dialog,openPanel,help,chapter:chapter??Chart.chapterOf(current),number:current,ls,saved,storageOK,load,map,onDeck:deck.open,cup:cupList});
 }
 // 每日题和风暴杯共享临时主线快照，在同一场比赛中重试或换题不覆盖它。
 function suspendMain(){
-  checkpoint={number,level,board,historySteps,hammer,combo,basket,side,usedHint,message};
+  checkpoint=level?{number,level,board,historySteps,hammer,combo,basket,side,usedHint,message}:null;
 }
 function startCup(i){
   if(dailyDay===null)suspendMain();
   load(i,'cup');
 }
 function cupList(){
-  const n=Port.medals(saved),inCup=!!level.storm,done=finished;
+  const n=Port.medals(saved),inCup=level?.storm,done=finished;
   const prize=n===6?'已解锁港口金色飞艇':n>=3?'再夺 '+(6-n)+' 金解锁金色飞艇':n?'再夺 '+(3-n)+' 金解锁流星雨':'首金点亮港口流星';
   const actions=inCup?[[done?'再战本场':'继续比赛',done?replay:()=>{}],['返回救援港',()=>visitPort()]]:
-    [[port.open?'返回救援港':'返回本关',()=>{}]];
+    [[port.open?'返回救援港':deck.open?'返回首页':'返回本关',()=>{}]];
   openPanel('风暴杯  ·  金牌 '+n+' / 6','合击挑战',prize,actions);
   dialog.classList.add('cup-list');
   const grid=document.createElement('div');grid.className='cup-grid';
@@ -1870,16 +1873,15 @@ function visitPort(text){
       theme();
     }else return load(saved.current,null,()=>visitPort(text));
   }else if(finished)return load(saved.current,null,()=>visitPort(text));
-  resetInput();sync();port.show(text);
+  resetInput();if(level)sync();port.show(text);
 }
 function depart(day){
   suspendMain();
   load(Port.index(day),day);
 }
 function resume(){
-  port.hide();
-  // 垫底关是出错时借来恢复绘制的，与存档关号不一致；继续游戏必须重读存档关号。
-  if(dailyDay===null&&number!==saved.current)return load(saved.current,null,resume);
+  if(!level||finished||dailyDay===null&&number!==saved.current)return load(saved.current,null,undefined,false);
+  deck.hide();port.hide();
   sync();say(historySteps.length?message:level.tip);
 }
 function ranking(){
@@ -2140,7 +2142,7 @@ const menu=button(160,7,143,48,'选择关卡',()=>{
   openPanel('每日挑战 · '+level.name,'连续救援奖励','悬停或轻点特殊块可查看效果，不影响星级。每天首次挑战成功得 1 份建材。每连续七天，第 3 天额外得 1 份，第 7 天额外得 3 份。重玩只更新今日最高星。',[['继续挑战',()=>{}],['返回救援港',()=>visitPort()]]);
 });
 const home=button(4,6,151,49,'我的救援港',()=>visitPort());
-const port=createPortView(view,saved,{resume,deck:()=>deck.show(),challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK,ranking,player:Progression.players[slot]});
+const port=createPortView(view,saved,{resume,deck:showHome,challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK,ranking,player:Progression.players[slot]});
 const audioButton=button(309,8,46,47,'关闭声音',()=>{muted=!muted;saved.silent=muted;save();tone(490,670);sync()});
 const restart=button(359,8,47,47,'重玩本关',replay);
 const undo=button(14,681,114,54,'撤回',rewind);
@@ -2528,10 +2530,10 @@ function scene(t,dt){
   topBar(points,number,level,remaining(),'冰湾三消');footer();
 }
 const deck=createVoyageView(view,saved,{slot,reef,penguin,save,openPanel,load,map,visitPort,
-  resume,port,resetInput,storage:()=>storageOK,active:()=>historySteps.length>0});
+  resume,port,resetInput,storage:()=>storageOK,active:()=>!finished&&historySteps.length>0});
 function tick(now){
-  if(!level||deck.open){deck.draw(fx.reduce.matches?0:now*.001);requestAnimationFrame(tick);return}
   if(port.open){port.scene(now*.001);requestAnimationFrame(tick);return}
+  if(!level||deck.open){deck.draw(fx.reduce.matches?0:now*.001);requestAnimationFrame(tick);return}
   // 系统减少动态效果模式下保留操作结果与文字反馈，省去中间演出。
   if(fx.reduce.matches&&anim)settleTide();
   const dt=anim?(now-anim.start)*.001:0;
@@ -2554,18 +2556,21 @@ function followLink(){
   const arg=location.hash.slice(1);
   const n=front||harbor||cup?saved.current:ls.findIndex(l=>l.link===Number(arg)||l.id===arg);
   if(!Number.isInteger(n)||!ls[n])return false;
-  dialog.close();
-  load(n,null,()=>{
-    if(front)deck.show();if(harbor)visitPort();if(rank)ranking();
-    if(cup){if(cup[1])startCup(Number(cup[1])-1);else cupList()}
-  });
+  if(front)showHome();
+  else{
+    dialog.close();
+    load(n,null,()=>{
+      if(harbor)visitPort();if(rank)ranking();
+      if(cup){if(cup[1])startCup(Number(cup[1])-1);else cupList()}
+    });
+  }
   try{history.replaceState({deck:front},'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
   return true;
 }
 window.addEventListener('hashchange',followLink);
 if(!followLink()){
-  const front=history.state?.deck!==false;
-  load(saved.current,null,front?deck.show:null);
+  if(history.state?.deck===false)load(saved.current);
+  else showHome();
 }
 requestAnimationFrame(tick);
 })();

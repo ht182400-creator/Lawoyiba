@@ -503,67 +503,91 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       log('PASS PKG-07 current pack only, missing pack retry, stale reply, ID links, no hint still 3 stars');
     }
     if(process.argv.includes('--packs-only')){await packCheck();await unavailableCheck();await legacyCheck();return}
-    // 出错弹窗只借用可用关垫底，不得写存档指针：返回首页与 Esc 结果一致，继续闯关时按存档关号重读。
+    // 首页可在所有主线包不可用时打开。恢复流程保留存档以及尚未结算的一步。
     async function unavailableCheck(){
       const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
       p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(String(e)));
-      const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v2')));
-      const current=async()=>(await saved()).currentId;
-      const seed=async id=>{
-        await p.goto(origin+'seed');
-        await p.evaluate(v=>localStorage.setItem('seal.tide.v2',JSON.stringify({version:2,currentId:v,bestById:{'bay-0001':3,'bay-0026':2}})),id);
-      };
-      const deck=()=>p.locator('#deck');
+      const saved=()=>p.evaluate(()=>localStorage.getItem('seal.tide.v2'));
+      const tap=name=>p.getByRole('button',{name,exact:typeof name==='string'}).tap();
+      const deck=p.locator('#deck'),panel=p.locator('dialog');
       const at=name=>p.waitForFunction(n=>document.querySelector('#status').textContent.startsWith(n)&&!document.querySelector('main').inert,name);
-      // A：存档在第一包，冷启动读包失败。Esc 与返回首页一样，只展示首页。
-      await p.route('**/pack-main-001.js',r=>r.abort());
-      await seed('bay-0001');
-      await p.goto(origin+'tide.html');
-      await p.getByRole('button',{name:'重试加载'}).waitFor();
-      assert.equal(await current(),'bay-0001');
+      const url=origin+'tide.html',second='**/pack-main-002.js';
+      await p.goto(url+'#1');await at('初见冰湾');
+      for(const i of [17,18])await p.locator('.cell').nth(i).press('Enter');
+      await p.waitForFunction(()=>!document.querySelector('[aria-label="撤回"]').disabled);
+      const beforeError=await saved(),boardStatus=await p.locator('#status').textContent();
+      assert.match(boardStatus,/剩余2步/);
+      await p.route(second,r=>r.abort());
+      await p.goto(url+'#26');await panel.getByRole('heading',{name:'本关暂不可用'}).waitFor();
       await p.keyboard.press('Escape');
-      await deck().waitFor({state:'visible'});
-      assert.equal(await current(),'bay-0001');
-      assert.match(await p.locator('#status').textContent(),/^冰湾三消首页/);
-      assert.match(await deck().innerText(),/第 1 关/);
-      assert.equal((await saved()).bestById['bay-0001'],3);
-      await p.unroute('**/pack-main-001.js');
-      // B：存档在第二包。返回首页不改指针；继续闯关失败仍不改；恢复后重读原关。
-      await seed('bay-0026');
-      await p.route('**/pack-main-002.js',r=>r.abort());
-      await p.goto(origin+'tide.html');
-      await p.getByRole('button',{name:'返回首页'}).waitFor();
-      await p.getByRole('button',{name:'返回首页'}).tap();
-      await deck().waitFor({state:'visible'});
-      assert.equal(await current(),'bay-0026');
-      assert.match(await deck().innerText(),/第 26 关 · 回声跳板/);
-      await p.getByRole('button',{name:/继续闯关/}).tap();
-      await p.getByRole('button',{name:'重试加载'}).waitFor();
-      assert.equal(await current(),'bay-0026');
-      await p.unroute('**/pack-main-002.js');
-      await p.getByRole('button',{name:'重试加载'}).tap();
+      await deck.waitFor({state:'visible'});
+      assert.equal(await panel.isVisible(),false);
+      await tap(/继续本局/);await at('初见冰湾');
+      assert.equal(await p.locator('#status').textContent(),boardStatus);
+      assert.equal(await saved(),beforeError);
+
+      await p.goto(origin+'seed');
+      await p.evaluate(()=>localStorage.setItem('seal.tide.v2',JSON.stringify({version:2,currentId:'bay-0026',bestById:{'bay-0001':3,'bay-0026':2}})));
+      const original=await saved(),calls=[];
+      p.on('request',r=>{
+        const file=new URL(r.url()).pathname.slice(1);
+        if(/^pack-main-|^tide-levels\.js$/.test(file))calls.push(file);
+      });
+      await p.unroute(second);
+      const main='**/pack-main-*.js',legacy='**/tide-levels.js';
+      await p.route(main,r=>r.abort());await p.route(legacy,r=>r.abort());
+      await p.goto(url);await at('冰湾三消首页');
+      await p.goto(url+'#home');await at('冰湾三消首页');
+      assert.match(await deck.innerText(),/第 26 关 · 回声跳板/);
+      await tap('航海图');await tap('玩法说明');await tap('选择关卡');await tap('返回首页');
+      await tap('救援港');await tap('风暴杯');await tap('返回救援港');await tap('返回首页');
+      assert.deepEqual(calls,[]);
+
+      for(let i=0;i<2;i++){
+        await tap(/继续闯关/);await panel.getByRole('heading',{name:'本关暂不可用'}).waitFor();
+        assert.match(await panel.locator('b').textContent(),/回声跳板/);
+        await tap('返回首页');await at('冰湾三消首页');
+        assert.equal(await saved(),original);
+      }
+      assert.deepEqual(calls,['pack-main-002.js','tide-levels.js','pack-main-002.js','tide-levels.js']);
+      await p.unroute(main);await p.route(second,r=>r.abort());
+      await tap(/继续闯关/);await panel.getByRole('heading',{name:'本关暂不可用'}).waitFor();
+      assert.equal(await saved(),original);
+      await p.unroute(second);
+      await tap('重试加载');
       await at('回声跳板');
-      assert.equal(await current(),'bay-0026');
-      await p.close();
-      log('PASS PKG-09 unavailable dialog keeps currentId on home, Escape and resume retry');
+      assert.equal(await saved(),original);
+      await p.close();assert.deepEqual(errors,[]);
+      log('PASS PKG-09 home and Esc with unavailable packs, active board preserved, resume retries original save');
     }
     // 旧版本机服务只能整包读取关卡：分包失败后回落到 tide-levels.js，不依赖主机名，同一页面只读一次。
     async function legacyCheck(){
       const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
       p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(String(e)));
       const calls=[];
-      await p.route('**/pack-main-001.js',r=>{calls.push('pack');r.abort()});
-      await p.route('**/tide-levels.js',r=>{calls.push('legacy');r.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync(join(__dirname,'tide-levels.js'))})});
+      let recovered=false;
+      const bundle=fs.readFileSync(join(__dirname,'tide-levels.js'));
+      await p.route('**/pack-main-*.js',r=>{calls.push('pack');return r.abort()});
+      await p.route('**/tide-levels.js',r=>{
+        calls.push('legacy');
+        return recovered?r.fulfill({status:200,contentType:'text/javascript',body:bundle}):r.abort();
+      });
       await p.goto(origin+'tide.html#1');
+      const retry=p.getByRole('button',{name:'重试加载'});
+      await retry.waitFor();
+      recovered=true;
+      await retry.tap();
       await p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)&&!document.querySelector('main').inert,levels[0].name);
       assert.match(await p.locator('#status').textContent(),/初见冰湾.*剩余3步/);
       await p.getByRole('button',{name:'提示',exact:true}).tap();
       assert.match(await p.locator('#status').textContent(),/沿箭头/);
       await p.evaluate(()=>{location.hash='#2'});
       await p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)&&!document.querySelector('main').inert,levels[1].name);
-      assert.deepEqual(calls,['pack','legacy']);
+      await p.evaluate(()=>{location.hash='#26'});
+      await p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)&&!document.querySelector('main').inert,levels[25].name);
+      assert.deepEqual(calls,['pack','legacy','pack','legacy','pack']);
       await p.close();
-      log('PASS PKG-10 legacy bundle fallback after pack failure, hints intact and reused within page');
+      log('PASS PKG-10 legacy bundle retried after failure, hints intact and successful response reused across packs');
     }
     async function recoveryCheck(){
       const testPage=await b.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
@@ -660,7 +684,8 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     if(!process.argv.includes('--edges')){
     await go(1);
     await touch(17,18,true);await play([15,16],true);assert.match(await status(),/剩余3步/);
-    await btn('关闭声音');await page.reload();await btn('开启声音');
+    await btn('关闭声音');await page.getByRole('button',{name:'开启声音',exact:true}).waitFor();
+    await page.reload();await btn('开启声音');
     await btn('玩法');await btn('继续救援');
     for(const [n,l] of levels.entries()){
       let board=l.board,h=l.hammer,side=l.start;

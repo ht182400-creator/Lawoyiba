@@ -49,13 +49,14 @@ const TidePacks=(()=>{
   }
   // 最早的本机服务没有版本响应头，也不允许新增路径，只能整包读取 tide-levels.js。
   // 这类入口可能通过 localhost、127.0.0.1 或局域网地址打开，所以不判断主机名：
-  // 分包读取失败后才尝试整包，无论成功失败本页只尝试一次，成功部分按包复用。
+  // 分包读取失败后才尝试整包。并发读共享请求，成功结果在本页复用，失败后可重新读取。
   let legacy;
   async function read(meta){
     try{
       return await scriptData('pack-'+meta.packId+'.js');
     }catch(error){
       legacy??=scriptData('tide-levels.js',4000).catch(compat=>{
+        legacy=null;
         console.warn('兼容包不可用，尝试直接读取分包',compat.message);
         return null;
       });

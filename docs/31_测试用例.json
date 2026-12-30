@@ -2508,10 +2508,10 @@
       "level": "浏览器",
       "module": "tide-app.js / pack-navigation.js / browser-check.cjs",
       "technique": "故障注入与状态不变量",
-      "title": "出错弹窗不改写存档指针",
-      "input": {"version": "v0.12.3","currentId": ["bay-0001","bay-0026"],"blocked": ["pack-main-001.js","pack-main-002.js"]},
-      "steps": ["冷启动拦截第一包，出错后按 Esc 关闭弹窗","存档在第二包时拦截第二包，点返回首页并检查首页关号","点继续闯关仍失败后恢复网络并重试加载"],
-      "expected": {"result": "返回首页、Esc 与继续闯关失败时 currentId 和星数不变，首页显示存档关号，恢复后重读原关"},
+      "title": "出错弹窗关闭、首页独立及原关重试",
+      "input": {"version": "v0.12.3","currentId": ["bay-0001","bay-0026"],"blocked": ["pack-main-*.js","tide-levels.js"]},
+      "steps": ["第 1 关走一步后打开不可用的第 26 关，按 Esc，再继续本局","存档在第 26 关时拦截主线包和兼容包，打开首页并多次从加载错误返回首页","先恢复其他主线包，再恢复第 26 关并重试加载"],
+      "expected": {"result": "Esc 后首页可操作且原棋局可继续，首页无需加载棋盘，继续闯关只请求原关，恢复后可进入且存档原文不变"},
       "automation": "node browser-check.cjs --packs-only",
       "status": "PASS"
     },
@@ -2522,8 +2522,8 @@
       "technique": "等价类与故障注入",
       "title": "旧包整包兜底",
       "input": {"version": "v0.12.3","level": 1},
-      "steps": ["拦截第一包读取失败，由 tide-levels.js 提供整包","检查提示可用并同页切换同包第二关"],
-      "expected": {"result": "分包读取失败后读取 tide-levels.js，提示可用，同页只读一次且不依赖主机名"},
+      "steps": ["主线分包和 tide-levels.js 首次读取失败","仅恢复 tide-levels.js，原页点击重试加载","检查提示可用并在同包和跨包切换"],
+      "expected": {"result": "兼容脚本失败后同页重试成功，提示可用，成功响应跨包复用且不依赖主机名"},
       "automation": "node browser-check.cjs --packs-only",
       "status": "PASS"
     }

@@ -8,7 +8,12 @@ function createNavigation(enter,unavailable){
     main.inert=value;
     main.setAttribute('aria-busy',String(value));
   }
-  /** persist 为 false 时只装载不写存档指针，供出错兜底时垫底使用。 */
+  /** 切回首页时取消尚未提交的导航。包可留在缓存，迟到结果不会切换页面。 */
+  function cancel(){
+    ticket++;
+    busy(false);
+  }
+  /** persist 为 false 时只装载，继续闯关时沿用存档指针。 */
   async function load(n,day=null,after,persist=true){
     const current=++ticket;
     const meta=day==='cup'?Port.cup[n]:day===null?TideLevels[n]:Port.daily[Port.index(day)];
@@ -19,7 +24,7 @@ function createNavigation(enter,unavailable){
     }catch(error){
       if(current===ticket){
         busy(false);
-        unavailable(meta,error.message,()=>load(n,day,after));
+        unavailable(meta,error.message,()=>load(n,day,after,persist));
       }
       return;
     }
@@ -39,5 +44,5 @@ function createNavigation(enter,unavailable){
       store.get(following).catch(error=>console.warn('预取失败，进入时重试',error.message));
     }
   }
-  return {load,table:l=>tables.get(l)};
+  return {load,cancel,table:l=>tables.get(l)};
 }

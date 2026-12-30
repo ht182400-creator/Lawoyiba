@@ -13,7 +13,7 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
   const title=node(root,'h1','deck-title','冰湾三消');
   node(title,'span','','浮 桥 远 航');
   const identity=action(root,'identity','',album),score=action(root,'points','',()=>visitPort());
-  const play=action(root,'sail','',()=>{hide();resume()});
+  const play=action(root,'sail','',resume);
   const links=node(root,'div','deck-links');
   function link(name,d,fn){
     const button=action(links,'','',fn);button.setAttribute('aria-label',name);
