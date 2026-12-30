@@ -1,7 +1,12 @@
 'use strict';
 const Chart=(()=>{
-  const {chapters}=Progression.catalog(TideLevels);
-  const chapterOf=n=>chapters.findLastIndex(([,start])=>n>=start);
+  const catalog=Progression.catalog(TideLevels);
+  const pages=catalog.pages,chapters=catalog.chapters;
+  const chapterOf=n=>catalog.find(TideLevels[n].id).page;
+  const next=n=>{
+    const l=TideLevels[n+1],i=chapters.findIndex(([,index])=>index===n+1);
+    return (i<0?'下一关':'第'+('一二三四五六七八九'[i]??(i+1))+'章')+' · '+(i<0?l.name:l.chapter);
+  };
   // 航标和路径共用坐标，触控与键盘都使用原生按钮。
   function draw(nav,points,chapter){
     const canvas=document.createElement('canvas');
@@ -9,7 +14,7 @@ const Chart=(()=>{
     nav.appendChild(canvas);
     const g=canvas.getContext('2d');g.scale(3,3);g.lineCap='round';g.lineJoin='round';
     const gradient=g.createLinearGradient(0,0,0,320);
-    const [a,b]=[['#80ebff','#168bcc'],['#293782','#19a9ac'],['#ffc888','#1eb2c0'],['#7bead7','#038cae']][chapter];
+    const [a,b]=[['#80ebff','#168bcc'],['#293782','#19a9ac'],['#ffc888','#1eb2c0'],['#7bead7','#038cae'],['#6c81e7','#2db8c6'],['#352e72','#a24899']][chapter%6];
     gradient.addColorStop(0,a);gradient.addColorStop(1,b);
     g.fillStyle=gradient;g.fillRect(0,0,320,320);
     function shape(d,c,stroke,w=1.6){
@@ -52,6 +57,14 @@ const Chart=(()=>{
       island(67,151,.72,chapter===3?'tower':'peak');
       island(250,225,.81,chapter===3?'palm':'tower');
     }else{island(1,121,.53,'peak');island(318,240,.55,'tower')}
+    if(chapter>=4){
+      for(let i=0;i<14;i++){
+        const x=6+(i*107)%304,y=7+i*23;
+        oval(x,y,5,5,'#ffed8255');oval(x,y,2,2,'#ffe679');
+      }
+      island(158,69,.35,chapter===4?'palm':'tower');
+      island(161,252,.38,chapter===4?'tower':'palm');
+    }
     let path='M'+points[0].join(' ');
     for(let i=1;i<points.length;i++){
       const [x,y]=points[i],[px,py]=points[i-1];
@@ -75,16 +88,31 @@ const Chart=(()=>{
     header.appendChild(invite);
     const tabs=document.createElement('div');tabs.className='chapters';
     const pad=n=>String(n).padStart(2,'0');
-    const end=i=>chapters[i+1]?.[1]??ls.length;
-    chapters.forEach(([name,start],i)=>{
-      const tab=document.createElement('button');tab.textContent=name+'\n'+pad(start+1)+'–'+pad(end(i));
+    const page=pages[chapter];
+    const startOf=p=>ls.findIndex(l=>l.id===p.ids[0]);
+    const start=startOf(page),list=ls.slice(start,start+page.ids.length);
+    const go=i=>{dialog.close();load(i)};
+    const missing=saved.best.findIndex((v,i)=>v>0&&v<3&&i>=start&&i<start+list.length);
+    const target=missing>=0?missing:saved.best.findIndex(v=>v>0&&v<3);
+    const cap=dialog.querySelector('b');
+    if(target>=0){
+      const hunt=document.createElement('button');hunt.className='hunt';
+      hunt.textContent='补星 · 第 '+(target+1)+' 关  ›';
+      hunt.onclick=()=>go(target);cap.appendChild(hunt);
+    }
+    // 每个航站最多八关，最多同时展示六个航站。
+    const begin=Math.max(0,Math.min(chapter-2,pages.length-6));
+    pages.slice(begin,begin+6).forEach((p,j)=>{
+      const i=begin+j,first=startOf(p);
+      const tab=document.createElement('button');
+      tab.textContent=p.chapter+' '+pad(first+1)+'–'+pad(first+p.ids.length);
       tab.setAttribute('aria-pressed',String(chapter===i));
-      tab.onclick=()=>{if(chapter!==i){dialog.close();map(i);dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+      tab.onclick=()=>{if(chapter!==i){dialog.close();map(i);dialog.querySelector('.chapters [aria-pressed=true]').focus({preventScroll:true})}};
       tabs.appendChild(tab);
     });
     header.after(tabs);
-    const nav=document.createElement('nav'),start=chapters[chapter][1];
-    const list=ls.slice(start,end(chapter));
+    const nav=document.createElement('nav');
+    nav.setAttribute('aria-label',page.chapter);
     const points=list.map((l,i)=>list.length===4?[i%2?232:88,42+78*i]:[[81,239,239,81][i%4],40+80*Math.floor(i/2)]);
     draw(nav,points,chapter);
     list.forEach((l,j)=>{
@@ -93,12 +121,13 @@ const Chart=(()=>{
       el.textContent=pad(i+1)+' · '+l.name;
       if(i===number)el.setAttribute('aria-current','step');
       if(l.challenge)el.className='trial';
+      if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');
       const sub=document.createElement('span');
-      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.tier+' ')+l.par+'步';
+      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.beacon!=null?'灯珠 ':l.tier+' ')+l.par+'步';
       el.appendChild(sub);nav.appendChild(el);el.onclick=()=>{dialog.close();load(i)};
     });
     tabs.after(nav);
     const link=document.createElement('a');link.textContent='试玩原版拆扣';link.href='index.html';dialog.appendChild(link);
   }
-  return {show,chapterOf};
+  return {show,chapterOf,next};
 })();

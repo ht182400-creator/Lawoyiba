@@ -8,7 +8,23 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
   let open=false,note='',until=0,effect=-10,active=-1,jump=-10,now=0,lastDate=-1;
   const p=s.port;
   const name=i=>i<20?'海豹':i<24?'企鹅':'海龟';
-  const earned=i=>!!s.best[i<20?i:i-4];
+  // 名册保留全部成员，港景只绘制各类最近航段的代表。
+  const display=Array(28).fill(-1);
+  const earned=i=>display[i]>=0;
+  function populate(){
+    const seals=[],penguins=[],turtles=[];
+    TideLevels.forEach((l,i)=>{
+      if(!s.best[i])return;
+      (l.turtle?turtles:seals).push(i);
+      if(l.targets)penguins.push(i);
+    });
+    display.fill(-1);
+    for(const [list,first,size] of [[seals,0,20],[penguins,20,4],[turtles,24,4]]){
+      const later=list.filter(i=>i>=24).slice(-size);
+      for(const i of list)if(i<24)display[first+(first===0?i:i%4)]=i;
+      later.forEach((v,i)=>display[first+i]=v);
+    }
+  }
   const pos=i=>i<20?[38+i%10*38,401+Math.floor(i/10)*46]:i<24?[70+(i-20)*93,305]:[65+(i-24)*96,359];
   function hot(x,y,w,h,title,fn){
     const el=button(x,y,w,h,title,fn);el.className='port-control';el.hidden=true;
@@ -32,19 +48,19 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
   });
   const daily=hot(15,580,390,86,'每日挑战',()=>challenge(Port.day()));
   hot(270,6,142,50,'星星榜',ranking);
-  hot(12,65,194,43,'查看居民',select);
+  hot(12,65,194,43,'查看居民',()=>select());
   hot(213,65,194,43,'三星装饰',()=>{
     const stars=Port.stars(s);
     if(stars>=20){p.night=!p.night;persist();tell(p.night?'极光亮起了':'已切换到日照模式');return}
     const [title,count]=ornaments.find(o=>o[1]>stars);
     tell('再拿 '+(count-stars)+' 个三星关，解锁'+title);
   });
-  for(let i=0;i<Port.capacity(s);i++){
+  for(let i=0;i<display.length;i++){
     const [x,y]=pos(i);
     const pet=hot(x-19,y-34,38,43,'和'+name(i)+(i<20?i+1:i<24?i-19:i-23)+'互动',()=>{
       jump=performance.now()/1000;
       friend=i;tone(i<20?420:610,i<20?810:1170,.22);
-      tell('第 '+(i<20?i+1:i-3)+' 关获救的'+name(i)+(i<20?'在顶球！':i<24?'在拍翅膀！':'在吐泡泡！'));
+      tell('第 '+(display[i]+1)+' 关获救的'+name(i)+(i<20?'在顶球！':i<24?'在拍翅膀！':'在吐泡泡！'));
     });
     animals.push(pet);
   }
@@ -57,7 +73,7 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
     daily.setAttribute('aria-label','每日挑战 '+Port.daily[Port.index(lastDate)].name);
   }
   function show(text){
-    open=true;document.body.classList.add('port-open');
+    populate();friend=-1;open=true;document.body.classList.add('port-open');
     refresh();tell(text||'点伙伴互动 · 首通每关获得 1 份建材');
     if(document.activeElement?.matches(':focus-visible'))back.focus({preventScroll:true});
   }
@@ -215,6 +231,20 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
       path('M'+x+' '+(y-22)+'l-21 44h42Z','#138579',ink,1.6);
       path('M'+x+' '+(y-23)+'l-15 28 15 -5 14 5Z','#46c687',ink,1.3);
     }
+    const lit=Port.lamps(s);
+    if(lit){
+      local(61,177+Math.sin(now*2)*3,()=>{
+        path('M-46 0H46L33 16H-28Z','#da6844',ink,2);
+        path('M-30 -1V-29Q0 -12 30 -29V-1',null,ink,2);
+        for(let i=0;i<8;i++){
+          const x=i*9-31.5,y=-24+7*Math.cos(x/21);
+          if(i<lit)oval(x,y,7,8,'#fff5a666');
+          oval(x,y,3.6,5,i<lit?'#ffe768':'#567896',ink,1);
+        }
+        if(lit===8)shine(0,-34,8+Math.sin(now*3)*2,gold);
+        label('灯船 '+lit+'/8',0,7,12,white);
+      });
+    }
     decor(n);storm.reward(now,Port.medals(s));
     const elapsed=now-effect;
     [dock,cottage,lighthouse,ship].forEach((draw,i)=>{
@@ -233,7 +263,7 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
         oval(x,368,19,5,'#238db2',ink,1.5);
       }
     }
-    for(let i=0;i<Port.capacity(s);i++)if(earned(i)&&i!==friend)resident(i);
+    for(let i=0;i<display.length;i++)if(earned(i)&&i!==friend)resident(i);
     if(friend>=0&&earned(friend))resident(friend);
     if(!Port.residents(s)){
       box(51,369,318,51,23,'#084568ac');

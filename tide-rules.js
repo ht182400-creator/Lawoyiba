@@ -24,6 +24,7 @@ const Tide=(()=>{
   }
   function won(l,b,side=l.start){
     if(l.clearStars&&starsLeft(b))return false;
+    if(l.beacon!=null&&height(b,l.beacon))return false;
     return l.targets?loads(l,b,side).every((n,i)=>n>=l.targets[i]):count(l,b)>=l.goal;
   }
   function routes(l,b,side=l.start){
