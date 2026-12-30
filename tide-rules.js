@@ -21,9 +21,12 @@ const Tide=(()=>{
   const destinations=l=>l.split?[0,1,2]:[0,1];
   const BOARD_CHARS=/^[A-Ha-d1-4.]{30}$/,CHALLENGES=[null,undefined,'noHammer','clearStars'];
   const positive=n=>Number.isSafeInteger(n)&&n>0;
-  /** 只检查配重相关约束，供正式关卡、判胜及仅有目标的求解样本共用。 */
+  const validBoard=b=>typeof b==='string'&&BOARD_CHARS.test(b);
+  const flags=['reserve','split','switchable','hammer','clearStars','storm'];
+  // 一、配置。目标个数不在这里设上限，旧格式仍要求五条球道。
   function deliveryError(l){
-    const {balls,pearls=[],targets:tg}=l,dual=tg!=null;
+    if(!l||typeof l!=='object'||Array.isArray(l))return '缺少关卡对象';
+    const {balls,pearls=[],targets:tg}=l,multi=tg!=null;
     if(!Array.isArray(balls)||balls.length!==W)return '球道必须为 5 条非负整数';
     let total=0;
     for(const n of balls){
@@ -39,33 +42,63 @@ const Tide=(()=>{
       seen|=1<<c;total++;
     }
     if(l.beacon!=null&&!pearls.includes(l.beacon))return '灯珠列必须在珍珠列中';
-    if(dual){
-      if(!Array.isArray(tg)||tg.length!==2||!positive(tg[0])||!positive(tg[1]))return '正式内容仅支持恰好两个正整数目标';
-      if(l.goal!==tg[0]+tg[1])return '双篮总目标必须等于两篮目标之和';
+    if(multi){
+      if(!Array.isArray(tg)||tg.length<2)return '分篮至少需要两个正整数目标';
+      let sum=0;
+      for(const n of tg){
+        if(!positive(n))return '各篮目标必须为正整数';
+        sum+=n;
+      }
+      if(!positive(l.goal)||sum!==l.goal)return '总目标必须等于各篮目标之和';
     }else if(!positive(l.goal))return '单篮目标必须为正整数';
-    if(l.baskets!==undefined&&l.baskets!==(dual?2:1))return '篮数与计分目标不一致';
+    if(l.baskets!==undefined&&l.baskets!==(multi?tg.length:1))return '篮数与计分目标不一致';
     if(!Number.isSafeInteger(total)||l.goal>total)return '目标超过可用配重';
-    if((l.reserve!==undefined&&typeof l.reserve!=='boolean')||(l.split!==undefined&&typeof l.split!=='boolean'))return '暂存和平分必须是布尔值';
+    for(const k of flags)if(l[k]!==undefined&&typeof l[k]!=='boolean')return k+' 必须是布尔值';
+    if(l.challenge!=null&&typeof l.challenge!=='string')return '挑战类型必须是字符串';
+    if(l.challenge==='noHammer'&&l.hammer)return '无锤挑战不能开启破冰锤';
+    if(l.challenge==='clearStars'&&!l.clearStars)return '清星挑战必须开启清星目标';
+    if(l.mechanics!==undefined){
+      const ids=l.mechanics;
+      if(!Array.isArray(ids)||new Set(ids).size!==ids.length)return '扩展机关必须是无重复的数组';
+      for(const id of ids)if(typeof id!=='string'||!id.trim())return '机关名称必须是非空字符串';
+    }
     if(l.reserve){
-      if(!dual)return '暂存槽仅适用于双篮';
+      if(!multi)return '暂存槽要求多个计分篮';
       if(l.start!==-1||l.switchable)return '暂存槽要求 start=-1 且不能预先换向';
       if(balls[2]!==2||pearls.includes(2))return '暂存槽要求第三列恰好两颗普通金球';
     }else{
       if(l.split)return '平分仅适用于暂存槽';
-      if(dual&&l.start!==0&&l.start!==1)return '双篮分流起点必须为 0 或 1';
+      if(!multi&&(l.switchable||l.start!==undefined&&l.start!==0))return '单篮不能分流';
+      if(multi&&(!Number.isInteger(l.start)||l.start<0||l.start>=tg.length))return '分流起点超出篮数';
     }
     return '';
   }
-  /** 验证关卡配置。棋盘稳定性与最短解由构建及逐关测试另行检查。 */
-  function validate(l){
-    if(!l||typeof l!=='object')return ['缺少关卡对象'];
-    const errs=[];
-    if(typeof l.board!=='string'||!BOARD_CHARS.test(l.board))errs.push('棋盘必须为 30 格合法字符');
+  /** 返回正式关卡的结构错误列表。只读，不依赖客户端支持范围。 */
+  function validateConfig(l){
     const issue=deliveryError(l);
-    if(issue)errs.push(issue);
-    if(!CHALLENGES.includes(l.challenge))errs.push('不支持的挑战类型');
-    if(!Number.isSafeInteger(l.par)||l.par<1||!Number.isSafeInteger(l.moves)||l.moves<l.par)errs.push('步数配置异常');
+    if(issue)return [issue];
+    const errs=[];
+    if(!validBoard(l.board))errs.push('棋盘必须为 30 格合法字符');
+    if(!positive(l.par)||!Number.isSafeInteger(l.moves)||l.moves<l.par)errs.push('步数配置异常');
     return errs;
+  }
+  // 二、客户端能力。扩展机关必须显式接入规则、提示和演出后才能放行。
+  function capabilityError(l){
+    if(l.targets?.length>2||l.baskets>2)return '当前版本只支持单篮或恰好两个正整数目标的双篮';
+    if(!CHALLENGES.includes(l.challenge))return '当前版本不支持的挑战类型';
+    if(l.mechanics?.length)return '当前版本不支持扩展机关 '+l.mechanics[0];
+    return '';
+  }
+  /** 对已通过配置检查的关卡返回本客户端的能力错误列表，不改变关卡。 */
+  function validateCapabilities(l){
+    if(!l||typeof l!=='object')return ['缺少关卡对象'];
+    const issue=capabilityError(l);
+    return issue?[issue]:[];
+  }
+  /** 兼容旧调用方，优先报告配置问题，修正后再检查客户端能力。 */
+  function validate(l){
+    const errs=validateConfig(l);
+    return errs.length?errs:validateCapabilities(l);
   }
   /** 按已清空的列计算两个篮子的实际配重，多余点数不跨篮。 */
   function loads(l,b,side=l.start){
@@ -79,23 +112,51 @@ const Tide=(()=>{
     }
     return totals;
   }
-  /** 判胜前核对目标数与已释放配重守恒，防止越界目标被漏检或配重凭空消失。 */
-  function won(l,b,side=l.start){
-    if(deliveryError(l))return false;
-    if(l.reserve&&(height(b,2)||!dispatch(l,side)))return false;
+  // 三、运行状态。暂存未派送时，已释放配重包含仍在槽中的两颗球。
+  function stateError(l,b,side){
+    if(!validBoard(b))return '当前棋盘格式错误';
+    if(!l.targets)return side===undefined||side===0?'':'单篮分流方向无效';
+    let held=0;
+    if(l.reserve){
+      if(side===-1)held=height(b,2)?0:weight(l,2);
+      else if(height(b,2)||!dispatch(l,side))return '暂存尚未到达或派送方向无效';
+    }else if(side!==0&&side!==1||!l.switchable&&side!==l.start)return '分流方向无效';
+    const [left,right]=loads(l,b,side);
+    return left+right+held===count(l,b)?'':'已释放配重与两篮及暂存之和不符';
+  }
+  /** 检查合并后的对局快照，返回错误列表，不改写历史或发放奖励。 */
+  function validateState(l,s){
+    const errors=validate(l);
+    if(errors.length)return errors;
+    if(!s||typeof s!=='object')return ['缺少对局快照'];
+    const issue=stateError(l,s.board,s.side);
+    if(issue)return [issue];
+    if(typeof s.hammer!=='boolean'||s.hammer&&!l.hammer)return ['破冰锤状态无效'];
+    if(!Number.isSafeInteger(s.combo)||s.combo<0)return ['连消记录无效'];
+    if(!Array.isArray(s.basket))return ['缺少落球记录'];
+    const columns=new Set(s.basket);
+    if(columns.size!==s.basket.length)return ['落球列重复'];
+    for(let c=0;c<W;c++){
+      if(height(l.board,c)&&!height(s.board,c)&&!columns.delete(c))return ['落球记录遗漏已清空列'];
+    }
+    return columns.size?['落球记录包含未释放列']:[];
+  }
+  /** 只判断当前玩家能否切换或派送。求解器的 routes 可提前枚举最终方向。 */
+  function canRoute(l,b){
+    return !!(l.targets&&validBoard(b)&&(l.reserve?!height(b,2):l.switchable&&height(b,2)>0));
+  }
+  /** 对实际棋盘判胜，兼容只有 balls 和 goal 的单篮求解样本。 */
+  function won(l,b,side=l?.start){
+    if(deliveryError(l)||capabilityError(l)||stateError(l,b,side))return false;
+    if(l.reserve&&side===-1)return false;
     if(l.clearStars&&starsLeft(b))return false;
     if(l.beacon!=null&&height(b,l.beacon))return false;
     if(!l.targets)return count(l,b)>=l.goal;
-    if(!l.reserve&&side!==0&&side!==1)return false;
-    const totals=loads(l,b,side);
-    let released=0;
-    for(let c=0;c<W;c++)if(!height(b,c))released+=weight(l,c);
-    if(totals[0]+totals[1]!==released)return false;
-    return totals.every((n,i)=>n>=l.targets[i]);
+    return loads(l,b,side).every((n,i)=>n>=l.targets[i]);
   }
   function routes(l,b,side=l.start){
     if(l.reserve)return [...new Set([side,...destinations(l)])].filter(i=>dispatch(l,i));
-    return l.switchable&&height(b,2)?[side,1-side]:[side];
+    return canRoute(l,b)?[side,1-side]:[side];
   }
   function near(a,b){
     return Number.isInteger(a)&&Number.isInteger(b)&&Math.min(a,b)>=0&&Math.max(a,b)<N&&
@@ -209,8 +270,8 @@ const Tide=(()=>{
     if(h)for(let i=0;i<N;i++)if(b[i]!=='.')yield {action:[i],...move(b,[i],true)};
   }
   // 优先短解，同长度下优先把锤子留到后面。
-  function solve(l,b,h,limit,side=l.start){
-    if(deliveryError(l))return null;
+  function solve(l,b,h,limit,side=l?.start){
+    if(deliveryError(l)||capabilityError(l)||!validBoard(b))return null;
     const memo=new Map();
     function search(board,hammer,left){
       if(won(l,board,side))return [];
@@ -229,6 +290,6 @@ const Tide=(()=>{
     }
     return null;
   }
-  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations,validate};
+  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations,validate,validateConfig,validateCapabilities,validateState,canRoute};
 })();
 if(typeof module!=='undefined')module.exports=Tide;

@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.11.2",
+  "version": "v0.12",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 149,"gap": 1,"total": 150},
+  "caseCount": {"automated": 157,"gap": 1,"total": 158},
   "cases": [
     {
       "id": "ORG-01",
@@ -2296,6 +2296,102 @@
       "input": {"version": "v0.11.2"},
       "steps": ["浏览器临时替换第 13、17、41 关，测试直达、首页、地图、旧档、棋盘续玩和恢复原配置"],
       "expected": {"result": "无脚本异常，坏关不写档，原局可三星，原关号恢复可玩"},
+      "automation": "node browser-check.cjs --recovery-only",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-12",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "三层初始检查",
+      "input": {"version": "v0.12"},
+      "steps": ["遍历主线 60、每日 7、杯赛 6 张初始棋盘"],
+      "expected": {"result": "配置、能力与完整初始状态全部通过"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-13",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "三篮与格式错误分离",
+      "input": {"version": "v0.12"},
+      "steps": ["先验证三个正整数目标，再加入总量、类型和篮数冲突"],
+      "expected": {"result": "合法三篮只在能力层失败，目标错误优先报告格式"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-14",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "扩展机关与互斥",
+      "input": {"version": "v0.12"},
+      "steps": ["检查 portal、multiHold、sequence 及字段冲突"],
+      "expected": {"result": "未知机关阻止判胜与求解，错误开关在配置层被拒"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-15",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "预演与真实派送",
+      "input": {"version": "v0.12"},
+      "steps": ["第 49 关比较中列清空前后的方向，再检查第 41 关"],
+      "expected": {"result": "清空前可求解不可派送，平分只在第 49 关样本有效"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-16",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "快照完整性",
+      "input": {"version": "v0.12"},
+      "steps": ["构造重复、缺失和未释放的列以及错误工具、连消"],
+      "expected": {"result": "无效快照被拒，原始记录不变"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-17",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "固定分流与棋盘格式",
+      "input": {"version": "v0.12"},
+      "steps": ["第 17 关反向判胜，第 18 关落球锁定，检查异常棋盘"],
+      "expected": {"result": "固定方向不能反转，非法棋盘不能判胜或求解"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-18",
+      "level": "单元",
+      "module": "tide-rules.js / capability.test.js",
+      "technique": "状态转换与边界值",
+      "title": "全模式配重守恒",
+      "input": {"version": "v0.12"},
+      "steps": ["每盘遍历 32 种清空组合和合法方向"],
+      "expected": {"result": "3440 个样本满足已释放等于已送达加暂存"},
+      "automation": "node --test capability.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAP-19",
+      "level": "浏览器",
+      "module": "tide-app.js / browser-check.cjs",
+      "technique": "状态转换与边界值",
+      "title": "撤回恢复入口",
+      "input": {"version": "v0.12"},
+      "steps": ["独立页面注入重复落球列，关闭提示并重试撤回，选择重开"],
+      "expected": {"result": "未覆盖棋盘、旧记录及星数，重开可继续游戏"},
       "automation": "node browser-check.cjs --recovery-only",
       "status": "PASS"
     }

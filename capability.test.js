@@ -129,3 +129,83 @@ test('CAP-10 第 41 关真实两步后，非法暂存不能靠指定方向获胜
     for(const d of [-1,0,1,2])assert.equal(T.won({...l,...patch},b,d),false);
   }
 });
+
+const snapshot=l=>({board:l.board,side:l.start,hammer:l.hammer,basket:[],combo:0});
+test('CAP-12 主线、每日和杯赛的配置、能力与初始状态独立通过',()=>{
+  for(const l of [...levels,...Port.daily,...Port.cup]){
+    assert.deepEqual(T.validateConfig(l),[]);
+    assert.deepEqual(T.validateCapabilities(l),[]);
+    assert.deepEqual(T.validateState(l,snapshot(l)),[]);
+  }
+});
+test('CAP-13 有效三篮配置与目标格式错误分别诊断',()=>{
+  assert.deepEqual(T.validateConfig(triple),[]);
+  assert.match(T.validateCapabilities(triple)[0],/两个正整数目标/);
+  assert.deepEqual(T.validate(triple),T.validateCapabilities(triple));
+  for(const patch of [{goal:6},{targets:[2,2,'1']},{baskets:2},{targets:[2,,3]}]){
+    const l=sample(patch,triple);
+    assert.ok(T.validateConfig(l).length);
+    assert.deepEqual(T.validate(l),T.validateConfig(l));
+  }
+});
+test('CAP-14 机关声明、未知玩法和互斥开关',()=>{
+  for(const mechanics of [['portal'],['multiHold'],['sequence']]){
+    const l=sample({mechanics});
+    assert.deepEqual(T.validateConfig(l),[]);
+    assert.match(T.validateCapabilities(l)[0],/不支持/);
+    assert.equal(T.won(l,empty),false);
+    assert.equal(T.solve(l,l.board,true,2),null);
+  }
+  for(const patch of [{mechanics:'portal'},{mechanics:['x','x']},{mechanics:[null]},
+    {switchable:1},{challenge:'noHammer',hammer:true},{challenge:'clearStars',clearStars:false}]){
+    assert.ok(T.validateConfig(sample(patch)).length);
+  }
+});
+test('CAP-15 可以预演最终方向，但中列清空前不能派送',()=>{
+  const l=levels[48],s=snapshot(l);
+  assert.equal(T.canRoute(l,s.board),false);
+  for(const side of T.routes(l,s.board))assert.ok(T.validateState(l,{...s,side}).length);
+  assert.ok(T.routes(l,s.board).some(d=>T.solve(l,s.board,l.hammer,l.moves,d)));
+  const released={...s,board:empty,basket:[2,0,1,3,4]};
+  assert.equal(T.canRoute(l,empty),true);
+  for(const side of [-1,0,1,2])assert.deepEqual(T.validateState(l,{...released,side}),[]);
+  assert.equal(T.won(l,empty,-1),false);
+  assert.ok(T.validateState(levels[40],{...released,side:2}).length);
+});
+test('CAP-16 撤回快照拒绝重复、漏记、虚报落球及异常工具',()=>{
+  const l=levels[17],s=snapshot(l),board=T.move(l.board,[17,22],true).board;
+  const good={...s,board,basket:[2]};
+  assert.deepEqual(T.validateState(l,good),[]);
+  for(const patch of [{basket:[]},{basket:[2,2]},{basket:[1]},{basket:[5]},{basket:null},
+    {board:'x'.repeat(30)},{hammer:1},{combo:-1},{side:-1}]){
+    assert.ok(T.validateState(l,{...good,...patch}).length);
+  }
+  assert.ok(T.validateState(levels[0],{...snapshot(levels[0]),hammer:true}).length);
+  assert.deepEqual(T.validateState(l,s),[]);
+});
+test('CAP-17 固定分流和落球锁定，非法棋盘不能判胜',()=>{
+  const l=levels[16],other=levels[17];
+  assert.equal(T.won(l,empty,1),false);
+  assert.equal(T.canRoute(l,l.board),false);
+  assert.equal(T.canRoute(other,other.board),true);
+  assert.equal(T.canRoute(other,empty),false);
+  for(const board of [null,empty+'.',empty.slice(1),'X'+empty.slice(1)]){
+    assert.equal(T.won(l,board),false);
+    assert.equal(T.solve(l,board,true,2),null);
+  }
+});
+test('CAP-18 所有棋盘的每种列清空组合均满足暂存与入篮守恒',()=>{
+  for(const l of [...levels,...Port.daily,...Port.cup])for(let mask=0;mask<32;mask++){
+    const basket=l.balls.flatMap((_,i)=>mask>>i&1?[i]:[]);
+    const board='.'.repeat(25)+l.balls.map((_,i)=>basket.includes(i)?'.':'A').join('');
+    const sides=l.reserve?(mask&4?[-1,...T.destinations(l)]:[-1]):l.switchable?[0,1]:[l.start];
+    for(const side of sides){
+      const state={...snapshot(l),board,basket,side};
+      assert.deepEqual(T.validateState(l,state),[],l.name+' '+mask+' '+side);
+      const released=basket.reduce((sum,c)=>sum+T.weight(l,c),0);
+      const held=l.reserve&&(mask&4)&&side===-1?2:0;
+      const delivered=l.targets?T.loads(l,board,side).reduce((a,b)=>a+b):T.count(l,board);
+      assert.equal(delivered+held,released);
+    }
+  }
+});

@@ -1,0 +1,3 @@
+PASS targets Error: 初见冰湾 配置不受支持：各篮目标必须为正整数 (exit 1, old hints retained)
+PASS three Error: 初见冰湾 配置不受支持：当前版本只支持单篮或恰好两个正整数目标的双篮 (exit 1, old hints retained)
+PASS portal Error: 初见冰湾 配置不受支持：当前版本不支持扩展机关 portal (exit 1, old hints retained)

@@ -423,11 +423,11 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await testPage.route(file,async route=>{
         const res=await route.fetch();
         const body=(await res.text()).replace("'11211',5,3,'粉色珍珠","'10211',5,3,'粉色珍珠")
-          .replace('[],[2,2],0]','[],[2,2,1],0]').replace('[1,3],[5,2],-1,null,null,true,false]', '[1,3],[],-1,null,null,true,false]');
+          .replace("'21212',4,2,'左篮救海豹","'21212',5,2,'左篮救海豹").replace('[],[2,2],0]','[],[2,2,1],0]').replace('[1,3],[5,2],-1,null,null,true,false]', '[1,3],[],-1,null,null,true,false]');
         await route.fulfill({response:res,body});
       });
       await testPage.goto(origin+'tide.html#17');
-      assert.match(await panel.innerText(),/两个正整数目标/);
+      assert.match(await panel.innerText(),/当前版本只支持单篮/);
       assert.equal(await saved(),null);
       await click('返回首页');await click('航海图');await click(/双舟港/);
       assert.ok(await testPage.getByRole('button',{name:/17 · 双舟初遇/}).isDisabled());
@@ -439,7 +439,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await testPage.evaluate(()=>{const k='seal.tide.v2',s=JSON.parse(localStorage.getItem(k));
         s.currentId='bay-0041';s.bestById['bay-0001']=3;localStorage.setItem(k,JSON.stringify(s))});
       const old=await saved();await testPage.reload();
-      assert.match(await panel.innerText(),/两个正整数目标/);
+      assert.match(await panel.innerText(),/分篮至少需要两个正整数目标/);
       assert.equal(await saved(),old);
       await testPage.keyboard.press('Escape');
       assert.equal(JSON.parse(await saved()).bestById['bay-0001'],3);
@@ -453,8 +453,29 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await testPage.unroute(file);await testPage.reload();
       await testPage.goto(origin+'tide.html#17');
       assert.match(await testPage.locator('#status').innerText(),/双舟初遇/);
-      await testPage.close();assert.deepEqual(errors,[]);
+      assert.deepEqual(errors,[]);
       log('PASS CAP-11 isolated invalid level, safe startup, map, resume, old save and reload');
+      // 仅改写这个独立页面的撤回快照，正式包和玩家数据保持原样。
+      await testPage.route('**/tide.js',async route=>{
+        const response=await route.fetch();
+        const body=(await response.text()).replace('historySteps.push({board,hammer,combo,basket,side})',
+          'historySteps.push({board,hammer,combo,basket:[0,0],side})');
+        await route.fulfill({response,body});
+      });
+      await testPage.reload();await testPage.goto(origin+'tide.html#1');
+      await press(17);await press(18);
+      await testPage.waitForFunction(()=>!document.querySelector('[aria-label="撤回"]').disabled);
+      const prior=await saved();
+      const status=testPage.locator('#status'),afterMove=await status.innerText();
+      await click('撤回');
+      assert.match(await panel.innerText(),/落球列重复/);
+      await testPage.keyboard.press('Escape');
+      assert.equal(await status.innerText(),afterMove);assert.equal(await saved(),prior);
+      await click('撤回');await click('重新开始本关');
+      assert.match(await status.innerText(),/初见冰湾.*剩余3步/);
+      assert.equal(JSON.parse(await saved()).bestById['bay-0001'],3);
+      await testPage.close();assert.deepEqual(errors,[]);
+      log('PASS CAP-19 corrupt undo rejected, current board, stars and restart');
     }
     if(process.argv.includes('--recovery-only')){await recoveryCheck();return}
     if(process.argv.includes('--home-only')){await homeCheck();return}

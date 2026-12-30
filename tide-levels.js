@@ -60,9 +60,9 @@ const TideLevels=[
   ['bay-0058','远航灯港','挑战','无锤归途','..........BBEACAABCDBCCBCH2ABD','21212',7,3,'本关无锤 · 海豹需要更多配重','先把第 4 行第 3 格向右滑。',[1,3],[5,2],-1,'noHammer',null,true,true],
   ['bay-0059','远航灯港','挑战','双塔相望','.....ABCAAAGACBBCBAFAA2CACACCA','21212',10,4,'两边各要 5 点，留意中列暂存槽','先把第 4 行第 1 格向下滑。',[1,3],[5,5],-1,null,null,true,true],
   ['bay-0060','远航灯港','挑战','万家灯火','.....CACACEBCBB1ABCCCCbAFBACAB','21212',10,4,'引爆所有海星，让两位伙伴一起回家','先把第 3 行第 3 格向右滑。',[1,3],[5,5],-1,'clearStars',null,true,true]
-].map(([id,chapter,tier,name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0,challenge,beacon=null,reserve=false,split=false],i)=>({
+].map(([id,chapter,tier,name,board,balls,goal,par,tip,clue,pearls=[],targets,start=0,challenge,beacon=null,reserve=false,split=false,mechanics],i)=>({
   id,chapter,tier,baskets:targets?.length??1,name,board,balls:typeof balls==='string'&&/^[0-9]{5}$/.test(balls)?[...balls].map(Number):null,goal,par,moves:par+1,hammer:i>=4&&challenge!=='noHammer',
-  tip,clue,pearls,targets,start,reserve,split,switchable:!reserve&&!!targets&&i>=17,challenge,clearStars:challenge==='clearStars',
+  tip,clue,pearls,targets,start,reserve,split,mechanics,switchable:!reserve&&!!targets&&i>=17,challenge,clearStars:challenge==='clearStars',
   beacon,turtle:!targets&&['珊瑚海','回声湾','引潮群岛','浮桥湾','星沙群岛'].includes(chapter)
 }));
 // 浏览器保留原 ID 和数组位置，避免一张坏棋盘中断后续脚本或改变提示表偏移。

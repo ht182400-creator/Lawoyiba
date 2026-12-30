@@ -5,7 +5,6 @@ const remaining=()=>level.moves-historySteps.length;
 const view=createBayView(()=>muted);
 const reef=createReef(view),storm=createStormView(view);
 const {$,g,dialog,navy,white,gold,box,oval,path,line,gradient,label,local,shine,ball,backdrop,pulley,rope,seal,skins,tile,cx,clamp,tone,button,topBar}=view;
-
 const T=Tide,ls=TideLevels, row=i=>Math.floor(i/5), X=i=>cx(i%5),Y=i=>238+row(i)*48;
 const ballY=(b,c)=>238+48*(6-T.height(b,c))-37;
 const mix=(a,b,f)=>a+(b-a)*f, smooth=x=>x*x*(3-2*x);
@@ -36,7 +35,12 @@ function save(){
 function summary(b){
   return T.loads(level,b,side).map((n,i)=>animals[i]+n+'/'+level.targets[i]).join(' · ');
 }
-const canRoute=()=>level.reserve?!T.height(board,2):level.switchable&&T.height(board,2)>0;
+const canRoute=()=>T.canRoute(level,board);
+function acceptState(l,s){
+  const problem=T.validateState(l,s)[0];
+  if(problem)openPanel('对局检查','无法恢复这一步',problem+'。已获奖励保留。',[['重新开始本关',()=>l===level?replay():load(saved.current)]]);
+  return !problem;
+}
 let hammer=false,armed=false,drag=null,selected=-1,usedHint=false,combo=0,basket=[];
 const unit=()=>level.targets||level.pearls.length?' 点':' 颗';
 const special=k=>T.star(k)?'海星':T.ice(k)?'薄冰':T.buoy(k)?'浮标':'';
@@ -142,7 +146,7 @@ function load(n,day=null){
   say(level.tip);sync();return true;
 }
 function rewind(){
-  if(anim||!historySteps.length)return;
+  if(anim||!historySteps.length||!acceptState(level,historySteps.at(-1)))return;
   ({board,hammer,combo,basket,side}=historySteps.pop());finished=false;resetInput();say('已撤回 · 棋盘、步数和工具已恢复');sync();
 }
 function advise(){
@@ -184,10 +188,8 @@ function perform(action,offset=0){
     if(T.near(i,j)&&board[i]!=='.'&&board[j]!=='.')anim={reject:true,action,offset,start:performance.now(),duration:.26};
     say(level.storm?'同色三连或相邻道具合击 · 不扣步':'要横竖连成至少 3 块同色 · 不扣步');tone(227,131);sync();return;
   }
-  historySteps.push({board,hammer,combo,basket,side});
   const smash=action.length===1;
-  let time=smash?.2:.15;
-  let cargoOrder=basket;
+  let time=smash?.2:.15,cargoOrder=basket;
   for(const round of result.rounds){
     round.basket=cargoOrder;
     for(let c=0;c<5;c++)if(T.height(round.before,c)&&!T.height(round.after,c))cargoOrder=cargoOrder.concat(c);
@@ -195,6 +197,8 @@ function perform(action,offset=0){
     round.begin=time;round.duration=round.to>round.from?.87:.53;
     time+=round.duration;
   }
+  if(!acceptState(level,{board:result.board,hammer:result.hammer,combo,basket:cargoOrder,side}))return;
+  historySteps.push({board,hammer,combo,basket,side});
   anim={...result,scores:RescueFx.scores(result.rounds,smash),action,offset,smash,basket:cargoOrder,start:performance.now(),duration:time,seen:-1};
   if(!level.storm)combo=Math.max(combo,result.rounds.length-Number(smash));
   say(smash?'破冰锤 · 开路！':'交换成功');tone(smash?210:410,smash?90:680);sync();
@@ -296,6 +300,7 @@ function visitPort(text){
   deck.hide();
   if(dailyDay!==null){
     if(checkpoint){
+      if(!acceptState(checkpoint.level,checkpoint))return;
       ({number,level,board,historySteps,hammer,combo,basket,side,usedHint,message}=checkpoint);
       dailyDay=null;finished=false;checkpoint=null;
       theme();
@@ -420,6 +425,7 @@ function dispatchPanel(){
   const actions=T.destinations(level).map(d=>{
     const [a,b]=T.loads(level,board,d);
     return [routes[d]+'　'+a+'/'+level.targets[0]+' · '+b+'/'+level.targets[1],()=>{
+      if(!canRoute()||!acceptState(level,{board,hammer,combo,basket,side:d}))return;
       anim={dispatch:true,from:side,to:d,start:performance.now(),duration:.48};
       tone(490,1130);sync();
     }];
@@ -555,6 +561,7 @@ for(let i=0;i<30;i++){
 const gate=button(146,516,252,48,'切换中列',()=>{
   if(!canRoute()||anim||finished)return;
   if(level.reserve){dispatchPanel();return}
+  if(!acceptState(level,{board,hammer,combo,basket,side:1-side}))return;
   resetInput();side=1-side;tone(380,670);
   say('中列 '+T.weight(level,2)+' 点给'+animals[side]+' · 切换不扣步');sync();
 });
