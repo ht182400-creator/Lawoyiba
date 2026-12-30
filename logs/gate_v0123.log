@@ -1,0 +1,18 @@
+[node --test]
+1..151
+# tests 151
+# suites 0
+# pass 151
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7278.3597
+[check-docs]
+文档目录检查通过，共 28 个文件，517 处本地文件链接
+[build-hints --check]
+提示表与离线清单一致
+[bundle --check]
+前端包已同步
+[syntax]
+全部脚本语法通过 (46 个)

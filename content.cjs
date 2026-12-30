@@ -33,6 +33,8 @@ function compile(source){
         if(!positive(l.baskets)||['reserve','split','switchable','clearStars','turtle'].some(k=>typeof l[k]!=='boolean'))
           throw Error('主线缺少显式篮数或玩法开关 '+l.id);
         if(!positive(l.link)||links.has(l.link))throw Error('关号无效或重复 '+l.id);
+        // 关号是显示与直达共用的稳定编号，必须与关卡 ID 对应，不随包内顺序改变。
+        if(l.id!=='bay-'+String(l.link).padStart(4,'0'))throw Error('关号与关卡 ID 不一致 '+l.id);
         links.add(l.link);
         if(!l.chapterId||chapters.has(l.chapterId)&&chapters.get(l.chapterId)!==l.chapter||
            names.has(l.chapter)&&names.get(l.chapter)!==l.chapterId)throw Error('章节标识冲突 '+l.id);

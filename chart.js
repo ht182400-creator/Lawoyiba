@@ -98,7 +98,7 @@ const Chart=(()=>{
     const cap=dialog.querySelector('b');
     if(target>=0){
       const hunt=document.createElement('button');hunt.className='hunt';
-      hunt.textContent='补星 · 第 '+(target+1)+' 关  ›';
+      hunt.textContent='补星 · 第 '+ls[target].link+' 关  ›';
       hunt.onclick=()=>go(target);cap.appendChild(hunt);
     }
     // 每个航站最多八关，最多同时展示九个航站。
@@ -106,7 +106,7 @@ const Chart=(()=>{
     pages.slice(begin,begin+9).forEach((p,j)=>{
       const i=begin+j,first=startOf(p);
       const tab=document.createElement('button');
-      tab.textContent=p.chapter+' '+pad(first+1)+'–'+pad(first+p.ids.length);
+      tab.textContent=p.chapter+' '+pad(ls[first].link)+'–'+pad(ls[first+p.ids.length-1].link);
       tab.setAttribute('aria-pressed',String(chapter===i));
       tab.onclick=()=>{if(chapter!==i){dialog.close();map(i);dialog.querySelector('.chapters [aria-pressed=true]').focus({preventScroll:true})}};
       tabs.appendChild(tab);
@@ -119,7 +119,7 @@ const Chart=(()=>{
     list.forEach((l,j)=>{
       const i=j+start,[x,y]=points[j],el=document.createElement('button');
       el.style.left=x/3.2+'%';el.style.top=y/3.2+'%';
-      el.textContent=pad(i+1)+' · '+l.name;
+      el.textContent=pad(l.link)+' · '+l.name;
       if(i===number)el.setAttribute('aria-current','step');
       if(l.challenge)el.className='trial';
       if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');

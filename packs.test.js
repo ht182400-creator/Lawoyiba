@@ -75,4 +75,7 @@ test('PKG-08 具名配置拒绝遗漏的开关、错误的教学起手和冲突�
   change(p=>p[3].levels[0].weekday=1);
   change(p=>p[4].levels[0].index=2);
   change(p=>p[0].levels[0].link=2);
+  // 关号与稳定 ID 必须一一对应；否则关号显示、直达链接与按序导航会指向不同的关。
+  change(p=>p[0].levels[0].id='bay-0099');
+  change(p=>{p[2].levels[0].id='bay-0099';});
 });

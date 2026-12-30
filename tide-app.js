@@ -113,29 +113,31 @@ function unavailable(next,reason,retry){
   const valid=i=>ls[i]&&!TideLevelIssues.has(ls[i].id)&&(!retry||ls[i].packId!==next.packId);
   const fallback=valid(saved.current)?saved.current:ls.findIndex((_,i)=>valid(i));
   const keep=level&&!finished;
+  // 首页下方需要一关垫底才能恢复绘制。垫底关不写存档指针，玩家点“继续闯关”时再按存档关号重读。
   const back=()=>{
-    if(!keep)return load(fallback,null,deck.show);
-    else if(dailyDay!==null)visitPort();
+    if(!keep)return load(fallback,null,deck.show,false);
+    if(dailyDay!==null)visitPort();
     deck.show();
   };
   const actions=fallback<0?[['重新加载',()=>location.reload()]]:[
-    keep?['返回当前页面',()=>{}]:['打开第 '+(fallback+1)+' 关',()=>load(fallback)],
+    keep?['返回当前页面',()=>{}]:['打开第 '+ls[fallback].link+' 关',()=>load(fallback)],
     ['返回首页',back]
   ];
   if(retry)actions.push(['重试加载',retry]);
   openPanel(next?.name||'救援航线','本关暂不可用',reason+'。已获得的星星和奖励会保留。',actions);
-  dialog.oncancel=e=>{e.preventDefault();dialog.querySelector('button').click()};
+  // Esc 与“返回首页”一致，不触发可能写档或刷新页面的首按钮。
+  dialog.oncancel=e=>{e.preventDefault();if(fallback>=0)back()};
   return false;
 }
 const {load,table}=createNavigation(enter,unavailable);
-function enter(n,day,next){
+function enter(n,day,next,persist=true){
   deck.hide();port.hide();
   dailyDay=day;
   if(day===null)checkpoint=null;
   number=n;level=next;board=level.board;hammer=level.hammer;side=level.start;
   theme();
   historySteps=[];anim=null;finished=false;usedHint=false;combo=0;basket=[];
-  resetInput();if(day===null){saved.current=n;save()}
+  resetInput();if(day===null&&persist){saved.current=n;save()}
   hinted=level.intro||[];
   say(level.tip);sync();
 }
@@ -308,7 +310,10 @@ function depart(day){
   load(Port.index(day),day);
 }
 function resume(){
-  port.hide();sync();say(historySteps.length?message:level.tip);
+  port.hide();
+  // 垫底关是出错时借来恢复绘制的，与存档关号不一致；继续游戏必须重读存档关号。
+  if(dailyDay===null&&number!==saved.current)return load(saved.current,null,resume);
+  sync();say(historySteps.length?message:level.tip);
 }
 function ranking(){
   const players=Progression.players,rows=[{slot,best:saved.best}];

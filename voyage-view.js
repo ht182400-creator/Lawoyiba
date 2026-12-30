@@ -66,7 +66,7 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
       node(block,'p','',j.verb+' '+j.goal+' 个不同主线关 · 建材 +'+j.prize);
       const bar=node(block,'div','job-bar');node(bar,'i').style.width=j.count/j.goal*100+'%';
       node(block,'small','',j.reset);
-      const title=j.blocked?'检查设备日期':j.paid?'已领取':j.ready?'领取建材 +'+j.prize:'去第 '+(j.next+1)+' 关';
+      const title=j.blocked?'检查设备日期':j.paid?'已领取':j.ready?'领取建材 +'+j.prize:'去第 '+(levels[j.next]?.link??j.next+1)+' 关';
       const el=action(block,'',title,()=>{
         dialog.close();
         if(!j.ready){load(j.next);return}

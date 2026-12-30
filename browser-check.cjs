@@ -1,6 +1,6 @@
 'use strict';
 /** 在独立浏览器上下文内执行，不读取或覆盖用户存档。需要 Playwright。 */
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url'),{join}=require('node:path');
 const T=require('./tide-rules'),levels=require('./tide-levels'),tables=require('./tide-hints'),S=require('./tide-state');
 const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
@@ -502,7 +502,69 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await p.close();assert.deepEqual(errors,[]);
       log('PASS PKG-07 current pack only, missing pack retry, stale reply, ID links, no hint still 3 stars');
     }
-    if(process.argv.includes('--packs-only')){await packCheck();return}
+    if(process.argv.includes('--packs-only')){await packCheck();await unavailableCheck();await legacyCheck();return}
+    // 出错弹窗只借用可用关垫底，不得写存档指针：返回首页与 Esc 结果一致，继续闯关时按存档关号重读。
+    async function unavailableCheck(){
+      const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+      p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(String(e)));
+      const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v2')));
+      const current=async()=>(await saved()).currentId;
+      const seed=async id=>{
+        await p.goto(origin+'seed');
+        await p.evaluate(v=>localStorage.setItem('seal.tide.v2',JSON.stringify({version:2,currentId:v,bestById:{'bay-0001':3,'bay-0026':2}})),id);
+      };
+      const deck=()=>p.locator('#deck');
+      const at=name=>p.waitForFunction(n=>document.querySelector('#status').textContent.startsWith(n)&&!document.querySelector('main').inert,name);
+      // A：存档在第一包，冷启动读包失败。Esc 与返回首页一样，只展示首页。
+      await p.route('**/pack-main-001.js',r=>r.abort());
+      await seed('bay-0001');
+      await p.goto(origin+'tide.html');
+      await p.getByRole('button',{name:'重试加载'}).waitFor();
+      assert.equal(await current(),'bay-0001');
+      await p.keyboard.press('Escape');
+      await deck().waitFor({state:'visible'});
+      assert.equal(await current(),'bay-0001');
+      assert.match(await p.locator('#status').textContent(),/^冰湾三消首页/);
+      assert.match(await deck().innerText(),/第 1 关/);
+      assert.equal((await saved()).bestById['bay-0001'],3);
+      await p.unroute('**/pack-main-001.js');
+      // B：存档在第二包。返回首页不改指针；继续闯关失败仍不改；恢复后重读原关。
+      await seed('bay-0026');
+      await p.route('**/pack-main-002.js',r=>r.abort());
+      await p.goto(origin+'tide.html');
+      await p.getByRole('button',{name:'返回首页'}).waitFor();
+      await p.getByRole('button',{name:'返回首页'}).tap();
+      await deck().waitFor({state:'visible'});
+      assert.equal(await current(),'bay-0026');
+      assert.match(await deck().innerText(),/第 26 关 · 回声跳板/);
+      await p.getByRole('button',{name:/继续闯关/}).tap();
+      await p.getByRole('button',{name:'重试加载'}).waitFor();
+      assert.equal(await current(),'bay-0026');
+      await p.unroute('**/pack-main-002.js');
+      await p.getByRole('button',{name:'重试加载'}).tap();
+      await at('回声跳板');
+      assert.equal(await current(),'bay-0026');
+      await p.close();
+      log('PASS PKG-09 unavailable dialog keeps currentId on home, Escape and resume retry');
+    }
+    // 旧版本机服务只能整包读取关卡：分包失败后回落到 tide-levels.js，不依赖主机名，同一页面只读一次。
+    async function legacyCheck(){
+      const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+      p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(String(e)));
+      const calls=[];
+      await p.route('**/pack-main-001.js',r=>{calls.push('pack');r.abort()});
+      await p.route('**/tide-levels.js',r=>{calls.push('legacy');r.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync(join(__dirname,'tide-levels.js'))})});
+      await p.goto(origin+'tide.html#1');
+      await p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)&&!document.querySelector('main').inert,levels[0].name);
+      assert.match(await p.locator('#status').textContent(),/初见冰湾.*剩余3步/);
+      await p.getByRole('button',{name:'提示',exact:true}).tap();
+      assert.match(await p.locator('#status').textContent(),/沿箭头/);
+      await p.evaluate(()=>{location.hash='#2'});
+      await p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)&&!document.querySelector('main').inert,levels[1].name);
+      assert.deepEqual(calls,['pack','legacy']);
+      await p.close();
+      log('PASS PKG-10 legacy bundle fallback after pack failure, hints intact and reused within page');
+    }
     async function recoveryCheck(){
       const testPage=await b.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
       testPage.setDefaultTimeout(5000);
@@ -538,7 +600,10 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.match(await panel.innerText(),/分篮至少需要两个正整数目标/);
       assert.equal(await saved(),old);
       await testPage.keyboard.press('Escape');
+      assert.equal(await saved(),old);
+      await testPage.locator('#deck').waitFor({state:'visible'});
       assert.equal(JSON.parse(await saved()).bestById['bay-0001'],3);
+      assert.equal(JSON.parse(await saved()).currentId,'bay-0041');
       await testPage.goto(origin+'tide.html#1');
       const press=i=>testPage.locator('.cell').nth(i).press('Enter');
       await press(17);await press(18);
@@ -579,6 +644,8 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await emptyDragCheck();
     await recoveryCheck();
     await packCheck();
+    await unavailableCheck();
+    await legacyCheck();
     await homeCheck();
     await effectsCheck();
     await islandCheck();

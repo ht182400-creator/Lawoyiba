@@ -33,7 +33,7 @@ const TidePacks=(()=>{
     return result;
   }
   // 经典脚本支持 file://。每次请求从自己的 script 取回数据，过期响应无法覆盖新请求。
-  function scriptData(src){
+  function scriptData(src,timeout=TIMEOUT){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       const finish=()=>{
@@ -41,28 +41,28 @@ const TidePacks=(()=>{
         if(script.payload)resolve(script.payload);
         else reject(Error('关卡包读取失败，请检查网络或完整解压离线包'));
       };
-      const timer=setTimeout(finish,TIMEOUT);
+      const timer=setTimeout(finish,timeout);
       script.src=src;
       script.onload=script.onerror=finish;
       document.head.append(script);
     });
   }
-  // 最早的本机服务没有版本响应头，也不允许新增路径。只为该入口提供一次性整包读取。
-  let probe,legacy;
+  // 最早的本机服务没有版本响应头，也不允许新增路径，只能整包读取 tide-levels.js。
+  // 这类入口可能通过 localhost、127.0.0.1 或局域网地址打开，所以不判断主机名：
+  // 分包读取失败后才尝试整包，无论成功失败本页只尝试一次，成功部分按包复用。
+  let legacy;
   async function read(meta){
-    if(location.origin==='http://127.0.0.1:4189'){
-      probe??=fetch('tide.html',{method:'HEAD',signal:AbortSignal.timeout?.(2500)})
-        .then(r=>r.ok&&!r.headers.has('X-Bay-Packs')).catch(()=>false);
-      if(await probe){
-        legacy??=scriptData('tide-levels.js').catch(error=>{
-          console.warn('兼容包不可用，尝试直接读取分包',error.message);
-          probe=Promise.resolve(false);return null;
-        });
-        const data=await legacy;
-        if(data)return data[meta.packId];
-      }
+    try{
+      return await scriptData('pack-'+meta.packId+'.js');
+    }catch(error){
+      legacy??=scriptData('tide-levels.js',4000).catch(compat=>{
+        console.warn('兼容包不可用，尝试直接读取分包',compat.message);
+        return null;
+      });
+      const data=await legacy;
+      if(data?.[meta.packId])return data[meta.packId];
+      throw error;
     }
-    return scriptData('pack-'+meta.packId+'.js');
   }
   /** 创建独立缓存。相同包的并发请求共享一次读取，失败不占缓存。 */
   function create(catalog,T,fetchPack=read){

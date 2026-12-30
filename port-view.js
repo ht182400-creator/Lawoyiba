@@ -300,7 +300,7 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
     label('每日挑战 · '+Port.daily[Port.index(lastDate)].name,29,606,17,ink,900,'left');
     label('连续 '+st+' 天 · '+(done?'今日已领  '+'★'.repeat(p.todayStars):'通关 +'+Port.reward(st+1)+' 建材'),29,637,15,'#196179',700,'left');
     box(273,598,121,47,13,'#6be4c4',ink,1.6);label(done?'再挑战':'今日出航',334,622,17,ink);
-    box(14,683,212,52,17,'#ffcf40',ink,2);label('继续救援 · 第 '+(s.current+1)+' 关',120,709,18,ink);
+    box(14,683,212,52,17,'#ffcf40',ink,2);label('继续救援 · 第 '+TideLevels[s.current].link+' 关',120,709,18,ink);
     box(235,683,171,52,17,gradient(683,52,'#865def','#5634ac'),mint,2);
     shine(252,707,9,gold);label('风暴杯  '+Port.medals(s)+'/6  ›',326,709,18,white);
   }

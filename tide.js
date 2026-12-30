@@ -41,7 +41,7 @@ const TidePacks=(()=>{
     return result;
   }
   // 经典脚本支持 file://。每次请求从自己的 script 取回数据，过期响应无法覆盖新请求。
-  function scriptData(src){
+  function scriptData(src,timeout=TIMEOUT){
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       const finish=()=>{
@@ -49,28 +49,28 @@ const TidePacks=(()=>{
         if(script.payload)resolve(script.payload);
         else reject(Error('关卡包读取失败，请检查网络或完整解压离线包'));
       };
-      const timer=setTimeout(finish,TIMEOUT);
+      const timer=setTimeout(finish,timeout);
       script.src=src;
       script.onload=script.onerror=finish;
       document.head.append(script);
     });
   }
-  // 最早的本机服务没有版本响应头，也不允许新增路径。只为该入口提供一次性整包读取。
-  let probe,legacy;
+  // 最早的本机服务没有版本响应头，也不允许新增路径，只能整包读取 tide-levels.js。
+  // 这类入口可能通过 localhost、127.0.0.1 或局域网地址打开，所以不判断主机名：
+  // 分包读取失败后才尝试整包，无论成功失败本页只尝试一次，成功部分按包复用。
+  let legacy;
   async function read(meta){
-    if(location.origin==='http://127.0.0.1:4189'){
-      probe??=fetch('tide.html',{method:'HEAD',signal:AbortSignal.timeout?.(2500)})
-        .then(r=>r.ok&&!r.headers.has('X-Bay-Packs')).catch(()=>false);
-      if(await probe){
-        legacy??=scriptData('tide-levels.js').catch(error=>{
-          console.warn('兼容包不可用，尝试直接读取分包',error.message);
-          probe=Promise.resolve(false);return null;
-        });
-        const data=await legacy;
-        if(data)return data[meta.packId];
-      }
+    try{
+      return await scriptData('pack-'+meta.packId+'.js');
+    }catch(error){
+      legacy??=scriptData('tide-levels.js',4000).catch(compat=>{
+        console.warn('兼容包不可用，尝试直接读取分包',compat.message);
+        return null;
+      });
+      const data=await legacy;
+      if(data?.[meta.packId])return data[meta.packId];
+      throw error;
     }
-    return scriptData('pack-'+meta.packId+'.js');
   }
   /** 创建独立缓存。相同包的并发请求共享一次读取，失败不占缓存。 */
   function create(catalog,T,fetchPack=read){
@@ -110,7 +110,8 @@ function createNavigation(enter,unavailable){
     main.inert=value;
     main.setAttribute('aria-busy',String(value));
   }
-  async function load(n,day=null,after){
+  /** persist 为 false 时只装载不写存档指针，供出错兜底时垫底使用。 */
+  async function load(n,day=null,after,persist=true){
     const current=++ticket;
     const meta=day==='cup'?Port.cup[n]:day===null?TideLevels[n]:Port.daily[Port.index(day)];
     busy(true);
@@ -133,7 +134,7 @@ function createNavigation(enter,unavailable){
     }
     TideLevelIssues.delete(meta.id);
     tables.set(item.level,item.table);
-    enter(n,day,item.level);
+    enter(n,day,item.level,persist);
     after?.();
     const following=day===null&&TideLevels[n+1];
     if(following&&following.packId!==meta.packId){
@@ -1219,7 +1220,7 @@ function createPortView(view,s,{resume,challenge,cup,persist,select,storage,rank
     label('每日挑战 · '+Port.daily[Port.index(lastDate)].name,29,606,17,ink,900,'left');
     label('连续 '+st+' 天 · '+(done?'今日已领  '+'★'.repeat(p.todayStars):'通关 +'+Port.reward(st+1)+' 建材'),29,637,15,'#196179',700,'left');
     box(273,598,121,47,13,'#6be4c4',ink,1.6);label(done?'再挑战':'今日出航',334,622,17,ink);
-    box(14,683,212,52,17,'#ffcf40',ink,2);label('继续救援 · 第 '+(s.current+1)+' 关',120,709,18,ink);
+    box(14,683,212,52,17,'#ffcf40',ink,2);label('继续救援 · 第 '+TideLevels[s.current].link+' 关',120,709,18,ink);
     box(235,683,171,52,17,gradient(683,52,'#865def','#5634ac'),mint,2);
     shine(252,707,9,gold);label('风暴杯  '+Port.medals(s)+'/6  ›',326,709,18,white);
   }
@@ -1327,7 +1328,7 @@ const Chart=(()=>{
     const cap=dialog.querySelector('b');
     if(target>=0){
       const hunt=document.createElement('button');hunt.className='hunt';
-      hunt.textContent='补星 · 第 '+(target+1)+' 关  ›';
+      hunt.textContent='补星 · 第 '+ls[target].link+' 关  ›';
       hunt.onclick=()=>go(target);cap.appendChild(hunt);
     }
     // 每个航站最多八关，最多同时展示九个航站。
@@ -1335,7 +1336,7 @@ const Chart=(()=>{
     pages.slice(begin,begin+9).forEach((p,j)=>{
       const i=begin+j,first=startOf(p);
       const tab=document.createElement('button');
-      tab.textContent=p.chapter+' '+pad(first+1)+'–'+pad(first+p.ids.length);
+      tab.textContent=p.chapter+' '+pad(ls[first].link)+'–'+pad(ls[first+p.ids.length-1].link);
       tab.setAttribute('aria-pressed',String(chapter===i));
       tab.onclick=()=>{if(chapter!==i){dialog.close();map(i);dialog.querySelector('.chapters [aria-pressed=true]').focus({preventScroll:true})}};
       tabs.appendChild(tab);
@@ -1348,7 +1349,7 @@ const Chart=(()=>{
     list.forEach((l,j)=>{
       const i=j+start,[x,y]=points[j],el=document.createElement('button');
       el.style.left=x/3.2+'%';el.style.top=y/3.2+'%';
-      el.textContent=pad(i+1)+' · '+l.name;
+      el.textContent=pad(l.link)+' · '+l.name;
       if(i===number)el.setAttribute('aria-current','step');
       if(l.challenge)el.className='trial';
       if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');
@@ -1493,7 +1494,7 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
       node(block,'p','',j.verb+' '+j.goal+' 个不同主线关 · 建材 +'+j.prize);
       const bar=node(block,'div','job-bar');node(bar,'i').style.width=j.count/j.goal*100+'%';
       node(block,'small','',j.reset);
-      const title=j.blocked?'检查设备日期':j.paid?'已领取':j.ready?'领取建材 +'+j.prize:'去第 '+(j.next+1)+' 关';
+      const title=j.blocked?'检查设备日期':j.paid?'已领取':j.ready?'领取建材 +'+j.prize:'去第 '+(levels[j.next]?.link??j.next+1)+' 关';
       const el=action(block,'',title,()=>{
         dialog.close();
         if(!j.ready){load(j.next);return}
@@ -1679,29 +1680,31 @@ function unavailable(next,reason,retry){
   const valid=i=>ls[i]&&!TideLevelIssues.has(ls[i].id)&&(!retry||ls[i].packId!==next.packId);
   const fallback=valid(saved.current)?saved.current:ls.findIndex((_,i)=>valid(i));
   const keep=level&&!finished;
+  // 首页下方需要一关垫底才能恢复绘制。垫底关不写存档指针，玩家点“继续闯关”时再按存档关号重读。
   const back=()=>{
-    if(!keep)return load(fallback,null,deck.show);
-    else if(dailyDay!==null)visitPort();
+    if(!keep)return load(fallback,null,deck.show,false);
+    if(dailyDay!==null)visitPort();
     deck.show();
   };
   const actions=fallback<0?[['重新加载',()=>location.reload()]]:[
-    keep?['返回当前页面',()=>{}]:['打开第 '+(fallback+1)+' 关',()=>load(fallback)],
+    keep?['返回当前页面',()=>{}]:['打开第 '+ls[fallback].link+' 关',()=>load(fallback)],
     ['返回首页',back]
   ];
   if(retry)actions.push(['重试加载',retry]);
   openPanel(next?.name||'救援航线','本关暂不可用',reason+'。已获得的星星和奖励会保留。',actions);
-  dialog.oncancel=e=>{e.preventDefault();dialog.querySelector('button').click()};
+  // Esc 与“返回首页”一致，不触发可能写档或刷新页面的首按钮。
+  dialog.oncancel=e=>{e.preventDefault();if(fallback>=0)back()};
   return false;
 }
 const {load,table}=createNavigation(enter,unavailable);
-function enter(n,day,next){
+function enter(n,day,next,persist=true){
   deck.hide();port.hide();
   dailyDay=day;
   if(day===null)checkpoint=null;
   number=n;level=next;board=level.board;hammer=level.hammer;side=level.start;
   theme();
   historySteps=[];anim=null;finished=false;usedHint=false;combo=0;basket=[];
-  resetInput();if(day===null){saved.current=n;save()}
+  resetInput();if(day===null&&persist){saved.current=n;save()}
   hinted=level.intro||[];
   say(level.tip);sync();
 }
@@ -1874,7 +1877,10 @@ function depart(day){
   load(Port.index(day),day);
 }
 function resume(){
-  port.hide();sync();say(historySteps.length?message:level.tip);
+  port.hide();
+  // 垫底关是出错时借来恢复绘制的，与存档关号不一致；继续游戏必须重读存档关号。
+  if(dailyDay===null&&number!==saved.current)return load(saved.current,null,resume);
+  sync();say(historySteps.length?message:level.tip);
 }
 function ranking(){
   const players=Progression.players,rows=[{slot,best:saved.best}];

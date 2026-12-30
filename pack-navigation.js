@@ -8,7 +8,8 @@ function createNavigation(enter,unavailable){
     main.inert=value;
     main.setAttribute('aria-busy',String(value));
   }
-  async function load(n,day=null,after){
+  /** persist 为 false 时只装载不写存档指针，供出错兜底时垫底使用。 */
+  async function load(n,day=null,after,persist=true){
     const current=++ticket;
     const meta=day==='cup'?Port.cup[n]:day===null?TideLevels[n]:Port.daily[Port.index(day)];
     busy(true);
@@ -31,7 +32,7 @@ function createNavigation(enter,unavailable){
     }
     TideLevelIssues.delete(meta.id);
     tables.set(item.level,item.table);
-    enter(n,day,item.level);
+    enter(n,day,item.level,persist);
     after?.();
     const following=day===null&&TideLevels[n+1];
     if(following&&following.packId!==meta.packId){

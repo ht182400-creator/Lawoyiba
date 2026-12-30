@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.12.2",
+  "version": "v0.12.3",
   "updated": "2026-12-30",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 166,"gap": 1,"total": 167},
+  "caseCount": {"automated": 168,"gap": 1,"total": 169},
   "cases": [
     {
       "id": "ORG-01",
@@ -2486,7 +2486,7 @@
       "technique": "等价类与异常输入",
       "title": "具名配置必填项",
       "input": {"version": "v0.12.1"},
-      "steps": ["移除开关与篮数，注入越界教学起手或重复槽位"],
+      "steps": ["移除开关与篮数，注入越界教学起手、重复槽位或关号与 ID 不一致"],
       "expected": {"result": "配置编译阶段拒绝，防止按位置推断"},
       "automation": "node --test packs.test.js",
       "status": "PASS"
@@ -2501,6 +2501,30 @@
       "steps": ["清空中列，从空格拖向邻格并停留两帧","分别用鼠标、触控和触控取消复验","执行合法交换与撤回，重走三星解，复验第 1、17 关"],
       "expected": {"result": "无脚本异常，误触不扣步，原选中保留，交换撤回与结算可用"},
       "automation": "node browser-check.cjs --input-only",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-09",
+      "level": "浏览器",
+      "module": "tide-app.js / pack-navigation.js / browser-check.cjs",
+      "technique": "故障注入与状态不变量",
+      "title": "出错弹窗不改写存档指针",
+      "input": {"version": "v0.12.3","currentId": ["bay-0001","bay-0026"],"blocked": ["pack-main-001.js","pack-main-002.js"]},
+      "steps": ["冷启动拦截第一包，出错后按 Esc 关闭弹窗","存档在第二包时拦截第二包，点返回首页并检查首页关号","点继续闯关仍失败后恢复网络并重试加载"],
+      "expected": {"result": "返回首页、Esc 与继续闯关失败时 currentId 和星数不变，首页显示存档关号，恢复后重读原关"},
+      "automation": "node browser-check.cjs --packs-only",
+      "status": "PASS"
+    },
+    {
+      "id": "PKG-10",
+      "level": "浏览器",
+      "module": "pack-store.js / browser-check.cjs",
+      "technique": "等价类与故障注入",
+      "title": "旧包整包兜底",
+      "input": {"version": "v0.12.3","level": 1},
+      "steps": ["拦截第一包读取失败，由 tide-levels.js 提供整包","检查提示可用并同页切换同包第二关"],
+      "expected": {"result": "分包读取失败后读取 tide-levels.js，提示可用，同页只读一次且不依赖主机名"},
+      "automation": "node browser-check.cjs --packs-only",
       "status": "PASS"
     }
   ]

@@ -47,6 +47,15 @@ output.set('tide-levels.js',header+
   "if(typeof module!=='undefined')module.exports=require('./content.cjs').main;\n"+
   'else document.currentScript.payload='+JSON.stringify(Object.fromEntries(packs))+';\n');
 output.set('offline-files.json',JSON.stringify(files)+'\n');
+// 已下线的旧分包不属于本次产物：构建时清理，--check 时视为过期，避免残留文件被误分发。
+// 内容包文件名固定为 pack-<模式>-<编号>.js，不能把 pack-store.js / pack-navigation.js 等源码当成产物。
+const expected=new Set(output.keys());
+const generated=/^pack-[a-z]+-[0-9]+\.js$/;
+const stale=fs.readdirSync(__dirname).filter(name=>generated.test(name)&&!expected.has(name)).sort();
+if(process.argv.includes('--check')){
+  if(stale.length)throw Error('残留已下线的分包: '+stale.join(', '));
+  for(const name of files)if(!fs.existsSync(__dirname+'/'+name))throw Error('离线清单缺少文件: '+name);
+}else for(const name of stale)fs.unlinkSync(__dirname+'/'+name);
 output.set('tide-catalog.js',header+'const TideCatalog='+JSON.stringify(catalog)+';\n'+
   "const TideLevels=TideCatalog.filter(l=>l.mode==='main'),TideLevelIssues=new Map();\n"+
   "if(typeof module!=='undefined')module.exports=TideCatalog;\n");

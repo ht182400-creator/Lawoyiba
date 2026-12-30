@@ -1,0 +1,3 @@
+2026-12-30T14:36:50.443Z PASS PKG-07 current pack only, missing pack retry, stale reply, ID links, no hint still 3 stars
+2026-12-30T14:36:56.778Z PASS PKG-09 unavailable dialog keeps currentId on home, Escape and resume retry
+2026-12-30T14:36:59.779Z PASS PKG-10 legacy bundle fallback after pack failure, hints intact and reused within page
