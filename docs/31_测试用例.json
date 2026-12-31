@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.13.0-preview.2",
+  "version": "v0.13.0-preview.3",
   "updated": "2026-12-31",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 171,"gap": 1,"total": 172},
+  "caseCount": {"automated": 182,"gap": 1,"total": 183},
   "cases": [
     {
       "id": "ORG-01",
@@ -864,7 +864,7 @@
       "module": "tide.html / tide.css / chart.js",
       "technique": "边界值与状态转换",
       "title": "航海图在窗口缩放及旋转后仍可一屏选关",
-      "input": {"chapters": 9,"viewports": 11},
+      "input": {"chapters": 10,"viewports": 11},
       "steps": ["从第16关打开地图，切换每章并连续调整视口","模拟安全区和转屏","打开说明，点第24关，返回本关"],
       "expected": {"result": "弹窗位于游戏区内，无需滚动，关卡、链接与按钮中心可点击"},
       "automation": "node browser-check.cjs --chart-only",
@@ -876,8 +876,8 @@
       "module": "progression.js / chart.js / tide.css / browser-check.cjs",
       "technique": "状态转换与规模边界",
       "title": "航区直达、按关号定位与浏览位置恢复",
-      "input": {"levels": 60,"sampleSize": 2000,"links": [49,61,1000,1001,2000]},
-      "steps": ["从首页切换航区与章节，关闭并重开地图","定位未发布的 61 关、定位第 49 关并实际进入","在 2,000 条模拟目录中翻阅章节并定位四位关号"],
+      "input": {"levels": 68,"sampleSize": 2000,"links": [49,69,1000,1001,2000]},
+      "steps": ["从首页切换航区与章节，关闭并重开地图","定位未发布的 69 关、定位第 49 关并实际进入","在 2,000 条模拟目录中翻阅章节并定位四位关号"],
       "expected": {"result": "回到上次浏览的航站，定位聚焦对应航标，选关前无关卡包请求和写档，四位关号布局无裁切"},
       "automation": "node browser-check.cjs --chart-only",
       "status": "PASS"
@@ -1070,7 +1070,7 @@
       "title": "实际关卡元数据",
       "input": {"version": "v0.8"},
       "steps": ["核对章节、固定 ID 和篮数，尝试重复 ID 及零槽位"],
-      "expected": {"result": "九章顺序保持，拒绝重号和无效槽位"},
+      "expected": {"result": "十章顺序保持，拒绝重号和无效槽位"},
       "automation": "node --test progression.test.js",
       "status": "PASS"
     },
@@ -1286,7 +1286,7 @@
       "title": "回港奖励守恒",
       "input": {"version": "v0.9"},
       "steps": ["把全部关卡从一星改为三星"],
-      "expected": {"result": "仍是 60 份建材、90 位伙伴、8 盏灯"},
+      "expected": {"result": "仍是 68 份建材、104 位伙伴、8 盏港口灯"},
       "automation": "node --test progression.test.js",
       "status": "PASS"
     },
@@ -2095,6 +2095,374 @@
       "status": "PASS"
     },
     {
+      "id": "VOY-61",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "风口初航",
+      "input": {
+        "link": 61,
+        "actions": [
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            17
+          ]
+        ],
+        "direction": "单篮",
+        "wrongOpening": [
+          16,
+          17
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 2,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-62",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "左舷借潮",
+      "input": {
+        "link": 62,
+        "actions": [
+          [
+            18,
+            23
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            21,
+            22
+          ]
+        ],
+        "direction": "清中列前给海豹",
+        "wrongOpening": [
+          17,
+          22
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 3,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-63",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "回湾再派",
+      "input": {
+        "link": 63,
+        "actions": [
+          [
+            20,
+            21
+          ],
+          [
+            27,
+            28
+          ],
+          [
+            23,
+            24
+          ]
+        ],
+        "direction": "暂存后给海豹",
+        "wrongOpening": [
+          22,
+          27
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 3,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-64",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "冰下引航",
+      "input": {
+        "link": 64,
+        "actions": [
+          [
+            23,
+            24
+          ],
+          [
+            22,
+            27
+          ],
+          [
+            25,
+            26
+          ]
+        ],
+        "direction": "单篮",
+        "wrongOpening": [
+          10,
+          15
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 3,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-65",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "双舟并航",
+      "input": {
+        "link": 65,
+        "actions": [
+          [
+            15,
+            20
+          ],
+          [
+            22,
+            27
+          ],
+          [
+            23,
+            24
+          ]
+        ],
+        "direction": "暂存后各送一颗",
+        "wrongOpening": [
+          13,
+          14
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 3,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-66",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "顺风无锤",
+      "input": {
+        "link": 66,
+        "actions": [
+          [
+            10,
+            11
+          ],
+          [
+            24,
+            29
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            27,
+            28
+          ]
+        ],
+        "direction": "暂存后给企鹅",
+        "wrongOpening": [
+          20,
+          21
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 4,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-67",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "雾桥守灯",
+      "input": {
+        "link": 67,
+        "actions": [
+          [
+            10,
+            15
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            22,
+            27
+          ],
+          [
+            28
+          ]
+        ],
+        "direction": "中列给企鹅",
+        "wrongOpening": [
+          12,
+          13
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 4,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "VOY-68",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "最短解穷举与状态检查",
+      "title": "远岬灯火",
+      "input": {
+        "link": 68,
+        "actions": [
+          [
+            5,
+            10
+          ],
+          [
+            17,
+            18
+          ],
+          [
+            22,
+            27
+          ],
+          [
+            19
+          ]
+        ],
+        "direction": "暂存后给企鹅",
+        "wrongOpening": [
+          10,
+          15
+        ]
+      },
+      "steps": [
+        "复核初盘、最短解和逐步守恒",
+        "重放所列动作与派送，误选时撤回"
+      ],
+      "expected": {
+        "minimum": 4,
+        "result": "初盘稳定，达到全部目标，最短步三星"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAPE-01",
+      "level": "规则",
+      "module": "tide.test.js / tide-rules.js",
+      "technique": "目标边界与路线状态",
+      "title": "远岬海峡特殊目标判定",
+      "steps": [
+        "重放换向、暂存、灯珠、平分及清星样例"
+      ],
+      "expected": {
+        "result": "错误去向或剩余灯珠、海星阻止结算，补足全部目标后才获救"
+      },
+      "automation": "node --test tide.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "CAPE-02",
+      "level": "浏览器",
+      "module": "pack-navigation.js / pack-store.js / browser-check.cjs",
+      "technique": "读取故障与版本接续",
+      "title": "第 60→61 关跨包预取与恢复",
+      "steps": [
+        "用第 60 关通关旧档打开首页",
+        "在第 60 关拦截 main-004 预取并通关",
+        "重试进入 61，检查提示，回玩第 60 关",
+        "重新预取并验证下一关复用"
+      ],
+      "expected": {
+        "result": "旧档续到 61，失败保留已结算成绩，恢复后可进关并读取提示，预取正常时不重复请求"
+      },
+      "automation": "node browser-check.cjs --chapter-only",
+      "status": "PASS"
+    },
+    {
+      "id": "SAVE-03",
+      "level": "单元",
+      "module": "tide-state.js / progression.test.js",
+      "technique": "版本边界与回退",
+      "title": "末关升级和旧版回存",
+      "steps": [
+        "读取停在第 60 关的旧档",
+        "主动回玩第 60 关再重读",
+        "用旧目录回存并恢复新目录"
+      ],
+      "expected": {
+        "result": "旧末关档只在需续玩时定位到 61，回玩位置和已保存新关成绩保留"
+      },
+      "automation": "node --test progression.test.js",
+      "status": "PASS"
+    },
+    {
       "id": "ALBUM-01",
       "level": "单元",
       "module": "voyage.js / voyage.test.js",
@@ -2111,7 +2479,7 @@
       "module": "voyage-view.js / tide.css / browser-check.cjs",
       "technique": "状态转换与视口适配",
       "title": "收藏筛选、分页、佩戴和跳转",
-      "steps": ["测试空收藏和待救援翻页，关闭后重开图鉴","读取旧章徽并在四种视口检查布局，切换佩戴后刷新","前往首个未通关关卡，验证模拟第十章可佩戴默认图标"],
+      "steps": ["测试空收藏和待救援翻页，关闭后重开图鉴","读取旧章徽并在四种视口检查布局，切换佩戴后刷新","前往首个未通关关卡，验证远岬海峡可佩戴默认图标"],
       "expected": {"result": "分页与筛选恢复，旧佩戴记录可见，各档独立，跳转和新章徽可用"},
       "automation": "node browser-check.cjs --album-only",
       "status": "PASS"

@@ -111,12 +111,12 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       }
       await key('回港建设');await key('返回首页');await key('任务中心');
       await key(/领取建材 \+3/);await key(/领取建材 \+1/);await key('返回首页');
-      await page.reload();await key('伙伴图鉴');await key(/远航灯港/);await key('返回首页');
+      await page.reload();await key('伙伴图鉴');await key(/远岬海峡/);await key('返回首页');
       await page.setViewportSize({width:390,height:844});await page.reload();await page.waitForTimeout(300);
-      assert.match(await page.locator('#deck').innerText(),/180 \/ 180/);assert.match(await page.locator('#deck').innerText(),/建材 64/);
-      await key('伙伴图鉴');await snap('voyage-complete');assert.match(await page.locator('dialog').innerText(),/9 . 9 枚章徽/);
+      assert.match(await page.locator('#deck').innerText(),/204 \/ 204/);assert.match(await page.locator('#deck').innerText(),/建材 72/);
+      await key('伙伴图鉴');await snap('voyage-complete');assert.match(await page.locator('dialog').innerText(),/10 . 10 枚章徽/);
       assert.equal(await page.locator('.worn').count(),1);
-      assert.deepEqual(errors,[]);log('PASS keyboard 180 stars, 64 materials, 9 badges and reload');
+      assert.deepEqual(errors,[]);log('PASS keyboard 204 stars, 72 materials, 10 badges and reload');
       return;
     }
     const portCheck=async()=>{
@@ -255,7 +255,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
         },count);
         assert.deepEqual(issues,[],where);
       };
-      for(const [index,title] of ['冰湾救援','极光航线','双舟港','珊瑚海','回声湾','引潮群岛','浮桥湾','星沙群岛','远航灯港'].entries()){
+      for(const [index,title] of ['冰湾救援','极光航线','双舟港','珊瑚海','回声湾','引潮群岛','浮桥湾','星沙群岛','远航灯港','远岬海峡'].entries()){
         await btn(new RegExp(title));
         for(const [width,height] of sizes){
           await page.setViewportSize({width,height});
@@ -264,18 +264,18 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       }
       // 模拟带刘海和底部手势区的手机，检查弹窗打开时的旋转。
       const safe=await page.addStyleTag({content:':root{--top:47px;--bottom:34px}'});
-      await page.setViewportSize({width:390,height:844});await check(4,'portrait safe area');
+      await page.setViewportSize({width:390,height:844});await check(8,'portrait safe area');
       await safe.evaluate(e=>e.textContent=':root{--left:47px;--bottom:21px}');
-      await page.setViewportSize({width:844,height:390});await check(4,'landscape safe area');
+      await page.setViewportSize({width:844,height:390});await check(8,'landscape safe area');
       await safe.evaluate(e=>e.remove());
       await page.setViewportSize({width:980,height:882});
       await btn('玩法说明');await btn('继续救援');assert.match(await status(),/长夜灯塔/);
-      await btn('选择关卡');assert.equal(await page.locator('dialog nav').getAttribute('aria-label'),'远航灯港');
+      await btn('选择关卡');assert.equal(await page.locator('dialog nav').getAttribute('aria-label'),'远岬海峡');
       await btn(/珊瑚海/);await btn(/24 · 星潮终章/);
       assert.match(await status(),/星潮终章/);
       await btn('选择关卡');await btn('返回本关');assert.match(await status(),/星潮终章/);
       await page.setViewportSize({width:390,height:844});
-      assert.deepEqual(errors,[]);log('PASS chart 9 chapters x '+sizes.length+' sizes, safe areas, help, last level, return');
+      assert.deepEqual(errors,[]);log('PASS chart 10 chapters x '+sizes.length+' sizes, safe areas, help, last level, return');
     }
     async function worldChartCheck(){
       const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
@@ -296,7 +296,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await button('返回首页').tap();await open();
       assert.equal(await nav.getAttribute('aria-label'),'引潮群岛');
       await button('航区总览').tap();
-      await locate('61');assert.equal(await dialog.getByRole('status').textContent(),'第 61 关尚未开放');
+      await locate('69');assert.equal(await dialog.getByRole('status').textContent(),'第 69 关尚未开放');
       await locate('0049');
       assert.equal(await nav.getAttribute('aria-label'),'星沙群岛');
       assert.equal(await p.locator(':focus').getAttribute('data-link'),'49');
@@ -314,8 +314,8 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.equal(requests.length,1);
 
       // 只在测试浏览器扩充轻目录；样本用于导航和排版，不加载模拟棋盘。
-      const sample=Array.from({length:1940},(_,i)=>{
-        const link=i+61,chapter=Math.floor(i/20)+10;
+      const sample=Array.from({length:2000-levels.length},(_,i)=>{
+        const link=i+levels.length+1,chapter=Math.floor(i/20)+11;
         return {id:'bay-'+String(link).padStart(4,'0'),link,chapterId:'sample-'+chapter,chapter:'远海航站 '+chapter,
           mode:'main',name:'四位关号航线',tier:'普通',baskets:1,par:3,packId:'main-sample'};
       });
@@ -330,7 +330,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.equal(await dialog.locator('.world-stations button').count(),8);
       await button('下一组').tap();
       assert.match(await dialog.locator('.world-stations').innerText(),/远海航站 18/);
-      for(const [link,count] of [['1000',4],['1001',8],['2000',4]]){
+      for(const [link,count] of [['1000',8],['1001',8],['2000',4]]){
         await locate(link);assert.equal(await p.locator(':focus').getAttribute('data-link'),link);
         assert.equal(await nav.getByRole('button').count(),count);
         assert.equal(await dialog.locator('.chapters button').count(),6);
@@ -562,7 +562,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.match(await panel.locator('.worn').innerText(),/引潮群岛/);
       assert.deepEqual(await saved(),old);
       await assertFit();
-      await button('下一页').tap();assert.equal(await cards.count(),3);
+      await button('下一页').tap();assert.equal(await cards.count(),4);
       await button(/星沙群岛.*佩戴章徽/).press('Enter');
       assert.match(await p.locator(':focus').innerText(),/已佩戴/);
       assert.equal((await saved()).voyage.badgeId,'star');assert.equal((await saved()).voyage.badge,'星沙群岛');
@@ -570,31 +570,79 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v2.crew.1')).voyage.badge),'冰湾救援');
       await p.keyboard.press('Escape');await p.reload();await p.locator('.identity').click();
       assert.equal(await pageNumber(),'第 2 / 2 页');assert.match(await panel.locator('.worn').innerText(),/星沙群岛/);
-      await button('待救援').tap();assert.equal(await cards.count(),1);
+      await button('待救援').tap();assert.equal(await cards.count(),2);
       await button(/远航灯港.*前往第 57 关/).tap();
       await p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name),levels[56].name);
       assert.equal((await saved()).currentId,'bay-0057');
 
-      const sample={...levels[0],id:'bay-0061',link:61,chapterId:'outer',chapter:'外海航站',name:'外海样板'};
-      await p.route('**/tide.js',async route=>{
-        const response=await route.fetch(),source=await response.text();
-        const marker='const TideLevels=TideCatalog.filter';
-        assert.ok(source.includes(marker));
-        await route.fulfill({response,body:source.replace(marker,'TideCatalog.push('+JSON.stringify(sample)+');\n'+marker)});
-      });
-      await p.evaluate(()=>{
+      await p.evaluate(ids=>{
         const key='seal.tide.v2',s=JSON.parse(localStorage.getItem(key));
-        s.bestById['bay-0061']=2;localStorage.setItem(key,JSON.stringify(s));
-      });
-      await p.goto(url+'?sample#home');await open();
-      const badge=button(/外海航站.*佩戴章徽/);
+        for(const id of ids)s.bestById[id]=2;
+        localStorage.setItem(key,JSON.stringify(s));
+      },levels.slice(60).map(l=>l.id));
+      await p.goto(url+'#home');await p.reload();await open();
+      const badge=button(/远岬海峡.*佩戴章徽/);
       assert.equal(await badge.locator('.badge-icon').textContent(),'◆');
       await badge.tap();await button('返回首页').tap();await p.reload();
-      assert.match(await p.locator('.identity').innerText(),/◆ 外海航站/);
-      await p.locator('.identity').click();assert.match(await panel.locator('.worn').innerText(),/外海航站/);
+      assert.match(await p.locator('.identity').innerText(),/◆ 远岬海峡/);
+      await p.locator('.identity').click();assert.match(await panel.locator('.worn').innerText(),/远岬海峡/);
       assert.equal((await saved()).voyage.badgeId,'outer');
       await p.close();assert.deepEqual(errors,[]);
       log('PASS ALBUM-02 filters, paging, legacy badge, slot isolation, resume and tenth chapter icon');
+    }
+    async function chapterCheck(){
+      const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+      p.on('pageerror',e=>errors.push(String(e)));
+      const url=origin+'tide.html',chapterPack='**/pack-main-004.js',dialog=p.locator('dialog');
+      const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
+      const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('seal.tide.v2')));
+      const at=l=>p.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name)&&!document.querySelector('main').inert,l.name);
+      const seed=through=>p.evaluate(ids=>localStorage.setItem('seal.tide.v2',JSON.stringify({version:2,currentId:'bay-0060',
+        bestById:Object.fromEntries(ids.map(id=>[id,3]))})),levels.slice(0,through).map(l=>l.id));
+      const finish60=async()=>{
+        const l=levels[59];
+        let board=l.board,hammer=l.hammer,side=l.start;
+        for(let j=0;j<l.par;j++){
+          const plan=S.hint(T,tables.get(l),l,board,hammer,l.moves-j,side);
+          if(plan.action.length===1)await button('破冰锤').press('Enter');
+          for(const i of plan.action)await p.locator('.cell').nth(i).press('Enter');
+          await p.waitForFunction(()=>document.querySelector('dialog').open||!document.querySelector('[aria-label="提示"]').disabled);
+          ({board,hammer}=T.move(board,plan.action,hammer));
+          if(!T.height(board,2)&&side!==plan.side){
+            if(side>=0)await button('改派金球').press('Enter');
+            await button([/全给海豹/,/全给企鹅/,/各送一颗/][plan.side]).press('Enter');side=plan.side;
+            await p.waitForFunction(()=>document.querySelector('dialog').open||!document.querySelector('[aria-label="提示"]').disabled);
+          }
+        }
+        assert.equal(await dialog.locator('.award-stars .earned').count(),3);
+      };
+      let available=false,calls=0;
+      await p.route(chapterPack,r=>{calls++;return available?r.continue():r.abort()});
+      await p.goto(url+'#home');await seed(60);await p.reload();
+      assert.match(await p.locator('#deck .sail').innerText(),/第 61 关/);
+      assert.equal((await saved()).currentId,'bay-0060');assert.equal(calls,0);
+
+      await seed(59);
+      const prefetchFailed=p.waitForEvent('console',m=>m.text().includes('预取失败'));
+      await p.goto(url+'?crossing#60');await at(levels[59]);await prefetchFailed;
+      assert.equal(calls,1);
+      await finish60();await button(/第10章 · 远岬海峡/).tap();
+      const retry=button('重试加载');await retry.waitFor();
+      assert.equal(calls,2);assert.equal((await saved()).bestById['bay-0060'],3);
+      assert.equal((await saved()).currentId,'bay-0061');
+      available=true;await retry.tap();await at(levels[60]);
+      assert.equal(calls,3);
+      await button('提示').tap();assert.match(await p.locator('#status').textContent(),/沿箭头/);
+      await button('选择关卡').tap();await button(/远航灯港/).tap();await button(/60 · 万家灯火/).tap();await at(levels[59]);
+      assert.equal((await saved()).currentId,'bay-0060');
+      assert.equal((await saved()).bestById['bay-0060'],3);assert.equal(calls,3);
+
+      const prefetched=p.waitForResponse(chapterPack);
+      await p.goto(url+'?ready#60');await at(levels[59]);await prefetched;
+      await finish60();await button(/第10章 · 远岬海峡/).tap();await at(levels[60]);
+      assert.equal(calls,4);
+      await p.close();assert.deepEqual(errors,[]);
+      log('PASS CAPE-02 legacy terminal save, 60 to 61, prefetch retry, hints, replay and cached transition');
     }
     // 使用隔离页面替换响应，保持磁盘棋盘和玩家存档不变。
     async function packCheck(){
@@ -807,6 +855,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     if(process.argv.includes('--recovery-only')){await recoveryCheck();return}
     if(process.argv.includes('--home-only')){await homeCheck();return}
     if(process.argv.includes('--album-only')){await albumCheck();return}
+    if(process.argv.includes('--chapter-only')){await chapterCheck();return}
     if(!process.argv.includes('--journey-only')){
     await emptyDragCheck();
     await recoveryCheck();
@@ -815,6 +864,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await legacyCheck();
     await homeCheck();
     await albumCheck();
+    await chapterCheck();
     await effectsCheck();
     await islandCheck();
     await rankCheck();
@@ -865,12 +915,13 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       if(levels[n+1]?.chapter!==l.chapter)assert.match(await page.locator('.chapter-score').innerText(),/全章三星/);
       log('PASS '+(n+1)+' '+l.name);
       if(n===39)assert.match(await page.locator('dialog .loot').innerText(),/灯船已点亮/);
+      if(n===59)assert.match(await page.locator('dialog .loot').innerText(),/远航灯港章徽/);
       if(n===levels.length-1){
-        assert.match(await page.locator('dialog .loot').innerText(),/远航灯港章徽/);
+        assert.match(await page.locator('dialog .loot').innerText(),/远岬海峡章徽/);
         await btn('查看航站与星级');await snap('isles-stars')}
-      else await btn(/下一关|第[二三四五六七八九]章/);
+      else await btn(/下一关|第(?:[二三四五六七八九]|\d+)章/);
     }
-    await page.reload();await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/180 . 180/);
+    await page.reload();await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/204 . 204/);
     await page.goto(origin+'index.html');await page.locator('main>button').first().tap();
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('入篮'));
     assert.deepEqual(errors,[]);log('PASS all stars, reload and classic');
@@ -879,7 +930,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await page.goto(origin);
     await page.evaluate(()=>{localStorage.clear();localStorage.setItem('seal.tide.v1',JSON.stringify({best:Array(16).fill(3),current:15,silent:true}))});
     await page.reload();assert.match(await status(),/双舟初遇/);await btn(/继续闯关/);
-    await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/48 . 180/);
+    await btn('选择关卡');assert.match(await page.locator('dialog b').innerText(),/48 . 204/);
     await btn(/18 · 岔流口/);await snap('harbor-small');
     await play([17,22],true);
     assert.match(await status(),/送错/);

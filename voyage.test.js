@@ -29,10 +29,10 @@ test('LOG-01 旧末关续至 41，重玩不再推进，章徽分档保存',()=>{
   assert.equal(V.restore(back,L,100).badgeId,'harbor');
   assert.equal(V.album(back,L).chapters.filter(c=>c.next<0).length,6);
   assert.equal(V.album(back,L).chapters[6].next,40);assert.equal(V.restore(fresh(),L,100).badge,'');
-  back.best.fill(1);assert.deepEqual(V.album(back,L).species.map(a=>a.count),[46,30,14]);
+  back.best.fill(1);assert.deepEqual(V.album(back,L).species.map(a=>a.count),[53,36,15]);
 });
 test('ALBUM-01 旧章徽迁移和改名、双篮伙伴计数、第十章默认徽章',()=>{
-  const renamed=L.map(l=>l.chapterId==='harbor'?{...l,chapter:'双舟新港'}:l);
+  const renamed=L.slice(0,60).map(l=>l.chapterId==='harbor'?{...l,chapter:'双舟新港'}:l);
   const next=[...renamed,...[61,62].map(link=>({...L[0],id:'bay-00'+link,link,chapterId:'outer',chapter:'外海航站'}))];
   const first=P.restore(S.decode(JSON.stringify({version:2,currentId:'bay-0018',bestById:{'bay-0017':1,'bay-0061':2},
     voyage:{badge:'双舟港',day:{period:100,ids:['bay-0017'],paid:false}}}),next));

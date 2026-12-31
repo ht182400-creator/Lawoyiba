@@ -47,13 +47,18 @@ const TideState=(()=>{
     // 只为旧版已通关的末站推进一次，保留主动回玩的关号。
     const next=levels.findIndex(l=>l.id==='bay-0041');
     if(!d.voyage&&next>=0&&d.currentId==='bay-0040'&&s.best[s.current]&&!s.best[next])s.current=next;
+    // 旧版第 60 关结算仍停在末关。新版写入本次看到的主线末关，以保留之后主动回玩第 60 关的选择。
+    if((!d.mainEndId||d.mainEndId==='bay-0060')&&d.currentId==='bay-0060'&&s.best[s.current]){
+      const next=levels.findIndex(l=>l.id==='bay-0061');
+      if(next>=0&&!s.best.slice(next).some(Boolean))s.current=next;
+    }
     s.archived=Object.fromEntries(Object.entries(known).filter(([id,v])=>[1,2,3].includes(v)));
     return s;
   }
   function encode(saved,levels){
     const bestById={...saved.archived};
     levels.forEach((l,i)=>{if(saved.best[i])bestById[l.id]=saved.best[i]});
-    return JSON.stringify({version:2,currentId:levels[saved.current].id,bestById,
+    return JSON.stringify({version:2,currentId:levels[saved.current].id,mainEndId:levels.at(-1).id,bestById,
       silent:saved.silent,cup:saved.cup,port:saved.port,voyage:saved.voyage});
   }
   function readSlot(storage,slot,levels,progress){

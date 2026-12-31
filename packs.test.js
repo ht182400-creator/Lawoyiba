@@ -4,8 +4,8 @@ const C=require('./content.cjs'),P=require('./pack-store'),T=require('./tide-rul
 const main=C.main,first=main[0],catalog=require('./tide-catalog');
 const raw=id=>require('./pack-'+id);
 test('PKG-01 具名数据和完整轻目录',()=>{
-  assert.deepEqual([main.length,C.daily.length,C.cup.length],[60,7,6]);
-  assert.equal(catalog.length,73);
+  assert.deepEqual([main.length,C.daily.length,C.cup.length],[68,7,6]);
+  assert.equal(catalog.length,81);
   for(const l of C.all){
     const meta=catalog.find(m=>m.id===l.id);
     assert.ok(meta&&!meta.board&&!meta.balls&&!meta.tip);
@@ -72,8 +72,8 @@ test('PKG-08 具名配置拒绝遗漏的开关、错误的教学起手和冲突�
   change(p=>delete p[0].levels[0].switchable);
   change(p=>delete p[0].levels[0].baskets);
   change(p=>p[0].levels[0].intro=[88,89]);
-  change(p=>p[3].levels[0].weekday=1);
-  change(p=>p[4].levels[0].index=2);
+  change(p=>p.find(pack=>pack.mode==='daily').levels[0].weekday=1);
+  change(p=>p.find(pack=>pack.mode==='cup').levels[0].index=2);
   change(p=>p[0].levels[0].link=2);
   // 关号与稳定 ID 必须一一对应；否则关号显示、直达链接与按序导航会指向不同的关。
   change(p=>p[0].levels[0].id='bay-0099');

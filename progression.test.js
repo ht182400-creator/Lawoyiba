@@ -27,10 +27,10 @@ test('SCALE-01 分批目录验证 100 / 200 / 500 / 1000 / 2000，每页至多�
     assert.equal(P.rank([{slot:0,best:Array(count).fill(3)}])[0].stars,3*count);
   }
 });
-test('SCALE-02 实际目录九章，旧槽位与目录一致，拒绝重号与无效槽位',()=>{
+test('SCALE-02 实际目录十章，旧槽位与目录一致，拒绝重号与无效槽位',()=>{
   const c=P.catalog(L);
-  assert.deepEqual(c.chapters.map(x=>x[1]),[0,8,16,20,24,32,40,48,56]);
-  assert.equal(c.pages.length,9);
+  assert.deepEqual(c.chapters.map(x=>x[1]),[0,8,16,20,24,32,40,48,56,60]);
+  assert.equal(c.pages.length,10);
   L.forEach((l,i)=>{
     assert.equal(l.id,'bay-'+String(i+1).padStart(4,'0'));
     assert.equal(l.baskets,l.targets?.length??1);
@@ -72,7 +72,7 @@ test('SAVE-01 四档 v1 导入并独立续玩，保留港口和杯赛',()=>{
     const old={best:Array(24).fill(3),silent:true,current:23,cup:[{gold:true,best:15}],port:{earned:i}};
     values.set(P.key(S.legacy,i),JSON.stringify(old));
     const s=S.readSlot(db,i,L,P);
-    assert.equal(s.current,24);assert.equal(s.best.length,60);
+    assert.equal(s.current,24);assert.equal(s.best.length,L.length);
     s.best[24]=1;
     values.set(P.key(S.key,i),S.encode(s,L));
     const resumed=S.readSlot(db,i,L,P);
@@ -96,12 +96,29 @@ test('BAY-41 第 33 关满配重仍要送灯珠，第 40 关要清星',()=>{
   assert.equal(T.won(L[39],'.'.repeat(25)+'E....',1),false);
   for(const entry of L.slice(32,40))assert.ok(entry.pearls.includes(entry.beacon));
 });
-test('BAY-42 补星不重复发放建材或灯珠，全员 90 位，8 盏灯',()=>{
+test('SAVE-03 旧末关升到 61，重玩及首通星级可跨版本回退',()=>{
+  const earlier=L.slice(0,60),old={version:2,currentId:'bay-0060',bestById:{'bay-0060':3},voyage:{badge:'远航灯港'},port:{earned:7}};
+  const s=S.decode(JSON.stringify(old),L);
+  assert.equal(s.current,60);assert.equal(s.best[59],3);assert.equal(s.port.earned,7);
+  assert.equal(S.decode(JSON.stringify(old),earlier).current,59);
+  assert.equal(S.decode(JSON.stringify({...old,bestById:{}}),L).current,59);
+  assert.equal(S.decode(JSON.stringify({...old,bestById:{...old.bestById,'bay-0061':9}}),L).current,60);
+  assert.equal(S.decode(JSON.stringify({...old,bestById:{...old.bestById,'bay-0068':2}}),L).current,59);
+  s.current=59;
+  assert.equal(S.decode(S.encode(s,L),L).current,59);
+  s.best[60]=2;s.current=60;
+  const downgraded=S.decode(S.encode(s,L),earlier);
+  assert.equal(downgraded.archived['bay-0061'],2);
+  downgraded.current=59;
+  const upgraded=S.decode(S.encode(downgraded,earlier),L);
+  assert.equal(upgraded.best[60],2);assert.equal(upgraded.current,59);
+});
+test('BAY-42 补星不重复发放建材，远岬灯珠与港口八盏灯分别结算',()=>{
   const port=require('./port-state'),s=port.restore(S.restore(null,L.length));
   s.best.fill(1);
   for(const v of [1,3]){
     s.best.fill(v);
-    assert.equal(port.lamps(s),8);assert.equal(port.residents(s),90);
-    assert.equal(port.capacity(s),90);assert.equal(port.balance(s),60);
+    assert.equal(port.lamps(s),8);assert.equal(port.residents(s),104);
+    assert.equal(port.capacity(s),104);assert.equal(port.balance(s),68);
   }
 });

@@ -1,0 +1,8 @@
+2026-12-31T00:56:28.591Z PASS CAPE-02 legacy terminal save, 60 to 61, prefetch retry, hints, replay and cached transition
+2026-12-31T00:56:59.228Z PASS chart 10 chapters x 11 sizes, safe areas, help, last level, return
+2026-12-31T00:57:06.626Z PASS MAP-02 world regions, touch/keyboard/mouse, station memory, 2000 entries and four-digit layout
+2026-12-31T00:57:11.114Z PASS ALBUM-02 filters, paging, legacy badge, slot isolation, resume and tenth chapter icon
+2026-12-31T00:57:27.006Z PASS HOME-01 dispatch, return, undo, wrong last choice, split, tasks, migration and album
+2026-12-31T00:57:31.668Z PASS PKG-07 current pack only, missing pack retry, stale reply, ID links, no hint still 3 stars
+2026-12-31T00:57:35.200Z PASS PKG-09 home and Esc with unavailable packs, active board preserved, resume retries original save
+2026-12-31T00:57:36.123Z PASS PKG-10 legacy bundle retried after failure, hints intact and successful response reused across packs

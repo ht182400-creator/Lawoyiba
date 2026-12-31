@@ -470,7 +470,7 @@ function settleTide(){
       if(!last&&!TideLevelIssues.has(ls[number+1].id))saved.current=number+1;save();
       const reefOpen=first&&level.chapter==='珊瑚海'&&Port.reefOpen(saved);
       const unlock=newStar&&Port.ornaments.find(([,threshold])=>Port.stars(saved)===threshold);
-      const lamp=first&&level.beacon!=null?(Port.lamps(saved)===8?'灯船已点亮！':'灯船 '+Port.lamps(saved)+'/8'):'';
+      const lamp=first&&Port.harborLamp(level)?(Port.lamps(saved)===8?'灯船已点亮！':'灯船 '+Port.lamps(saved)+'/8'):'';
       const reward=[lamp,badge?'获得'+level.chapter+'章徽':'',earned.length?'首页任务可领奖':'',previous&&stars>previous?'补星成功 +'+(stars-previous)+' ★':'',reefOpen?'珊瑚礁长成啦':'',first?'建材 +1 · 伙伴 +'+(level.targets?2:1):'',unlock?'解锁'+unlock[0]:''].filter(Boolean).join(' · ');
       say(level.targets?'两位伙伴都上岸啦！':level.turtle?'海龟获救！':'海豹获救！');
       openPanel(level.name+'　'+'★'.repeat(stars)+'☆'.repeat(3-stars),level.targets?'双舟救援成功！':level.turtle?'小海龟上岸啦！':'小海豹上岸啦！',

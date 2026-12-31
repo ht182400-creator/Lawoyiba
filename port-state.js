@@ -23,7 +23,8 @@ const Port=(()=>{
   const pairs=levels.flatMap((l,i)=>l.targets?[i]:[]);
   const residents=s=>cleared(s)+pairs.filter(i=>s.best[i]).length;
   const capacity=s=>s.best.length+pairs.filter(i=>i<s.best.length).length;
-  const lamps=s=>levels.reduce((n,l,i)=>n+Number(l.beacon!=null&&!!s.best[i]),0);
+  const harborLamp=l=>l.chapterId==='beacon'&&l.beacon!=null;
+  const lamps=s=>levels.reduce((n,l,i)=>n+Number(harborLamp(l)&&!!s.best[i]),0);
   const reefOpen=s=>s.best.length>=24&&s.best.slice(20,24).every(Boolean);
   const cost=n=>projects.slice(0,n).reduce((sum,p)=>sum+p[1],0);
   const balance=s=>cleared(s)+s.port.earned-cost(s.port.built)-s.port.shows;
@@ -62,7 +63,7 @@ const Port=(()=>{
     else p.shows++;
     return true;
   }
-  return {projects,ornaments,daily,cup,medals,record,day,index,stars,cleared,residents,capacity,lamps,reefOpen,balance,streak,reward,restore,complete,build};
+  return {projects,ornaments,daily,cup,medals,record,day,index,stars,cleared,residents,capacity,harborLamp,lamps,reefOpen,balance,streak,reward,restore,complete,build};
 })();
 if(typeof module!=='undefined')module.exports=Port;
 

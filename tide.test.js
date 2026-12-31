@@ -28,6 +28,28 @@ for(const [i,l] of levels.entries()){
     assert.ok(T.won(l,b,dir));
   });
 }
+test('CAPE-01 远岬海峡校验锁定、改派、灯珠、平分及清星边界',()=>{
+  const replay=(l,actions)=>actions.reduce(({board,hammer},action)=>T.move(board,action,hammer),l).board;
+  const [route,reserve,ice,split,,lamp,last]=levels.slice(61,68);
+  assert.deepEqual(route.balls,reserve.balls);assert.deepEqual(route.targets,reserve.targets);
+  const fixed=replay(route,[[18,23],[25,26],[21,22]]);
+  assert.ok(!T.canRoute(route,fixed));assert.ok(!T.won(route,fixed,1));assert.ok(T.won(route,fixed,0));
+  const held=replay(reserve,[[20,21],[27,28]]);
+  assert.ok(T.canRoute(reserve,held));assert.deepEqual(T.loads(reserve,held,-1),[4,0]);
+  const released=T.move(held,[23,24],false).board;
+  assert.ok(!T.won(reserve,released,1));assert.ok(T.won(reserve,released,0));
+  const beforeUnfreeze=replay(ice,[[23,24],[22,27]]);
+  assert.equal(T.count(ice,beforeUnfreeze),ice.goal);assert.ok(!T.won(ice,beforeUnfreeze));
+  assert.ok(T.won(ice,T.move(beforeUnfreeze,[25,26],false).board));
+  const cleared=replay(split,[[15,20],[22,27],[23,24]]);
+  assert.deepEqual(T.destinations(split).filter(d=>T.won(split,cleared,d)),[2]);
+  const beforeLamp=replay(lamp,[[10,15],[12,17],[22,27]]);
+  assert.deepEqual(T.loads(lamp,beforeLamp,1),[4,4]);assert.ok(!T.won(lamp,beforeLamp,1));
+  assert.ok(T.won(lamp,T.move(beforeLamp,[28],true).board,1));
+  const beforeStar=replay(last,[[5,10],[17,18],[22,27]]);
+  assert.deepEqual(T.loads(last,beforeStar,1),[5,4]);assert.equal(T.starsLeft(beforeStar),1);
+  assert.ok(!T.won(last,beforeStar,1));assert.ok(T.won(last,T.move(beforeStar,[19],true).board,1));
+});
 test('首关每种合法起手都有救援进度，且仍可三星',()=>{
   const l=levels[0],choices=[...T.options(l.board,false)];
   assert.equal(choices.length,2);
