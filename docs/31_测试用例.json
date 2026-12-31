@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.12.3",
-  "updated": "2026-12-30",
+  "version": "v0.13.0-preview.2",
+  "updated": "2026-12-31",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 168,"gap": 1,"total": 169},
+  "caseCount": {"automated": 171,"gap": 1,"total": 172},
   "cases": [
     {
       "id": "ORG-01",
@@ -867,6 +867,18 @@
       "input": {"chapters": 9,"viewports": 11},
       "steps": ["从第16关打开地图，切换每章并连续调整视口","模拟安全区和转屏","打开说明，点第24关，返回本关"],
       "expected": {"result": "弹窗位于游戏区内，无需滚动，关卡、链接与按钮中心可点击"},
+      "automation": "node browser-check.cjs --chart-only",
+      "status": "PASS"
+    },
+    {
+      "id": "MAP-02",
+      "level": "浏览器",
+      "module": "progression.js / chart.js / tide.css / browser-check.cjs",
+      "technique": "状态转换与规模边界",
+      "title": "航区直达、按关号定位与浏览位置恢复",
+      "input": {"levels": 60,"sampleSize": 2000,"links": [49,61,1000,1001,2000]},
+      "steps": ["从首页切换航区与章节，关闭并重开地图","定位未发布的 61 关、定位第 49 关并实际进入","在 2,000 条模拟目录中翻阅章节并定位四位关号"],
+      "expected": {"result": "回到上次浏览的航站，定位聚焦对应航标，选关前无关卡包请求和写档，四位关号布局无裁切"},
       "automation": "node browser-check.cjs --chart-only",
       "status": "PASS"
     },
@@ -2080,6 +2092,28 @@
         "result": "仅平分获救，终章必须清星"
       },
       "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "ALBUM-01",
+      "level": "单元",
+      "module": "voyage.js / voyage.test.js",
+      "technique": "兼容数据与边界值",
+      "title": "章徽迁移与新增章节",
+      "steps": ["读入保存中文章名的旧档并给该章改名","核对双篮伙伴人数和新增章节的默认图标","重新编码存档并重读"],
+      "expected": {"result": "旧章名映射到固定 ID，伙伴计数正确，更改章名后仍佩戴原章徽"},
+      "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "ALBUM-02",
+      "level": "浏览器",
+      "module": "voyage-view.js / tide.css / browser-check.cjs",
+      "technique": "状态转换与视口适配",
+      "title": "收藏筛选、分页、佩戴和跳转",
+      "steps": ["测试空收藏和待救援翻页，关闭后重开图鉴","读取旧章徽并在四种视口检查布局，切换佩戴后刷新","前往首个未通关关卡，验证模拟第十章可佩戴默认图标"],
+      "expected": {"result": "分页与筛选恢复，旧佩戴记录可见，各档独立，跳转和新章徽可用"},
+      "automation": "node browser-check.cjs --album-only",
       "status": "PASS"
     },
     {

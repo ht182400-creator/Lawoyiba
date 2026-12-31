@@ -469,21 +469,27 @@ const Progression=(()=>{
   const tiers=['入门','普通','进阶','挑战'];
   /** 分章分页，单页最多八个航标。只处理目录，不载入棋盘或提示表。 */
   function catalog(entries){
-    const ids=new Map(),pages=[],chapters=[];
+    const ids=new Map(),links=new Map(),pages=[],chapters=[];
     let last;
     for(const e of entries){
       if(!e.id||ids.has(e.id)||!e.chapter||!tiers.includes(e.tier))throw Error('目录异常 '+e.id);
       if(!Number.isInteger(e.baskets)||e.baskets<1||e.baskets>3)throw Error('槽位数异常 '+e.id);
-      if(e.chapter!==last){
-        chapters.push([e.chapter,ids.size]);last=e.chapter;
+      const index=ids.size,chapterId=e.chapterId??e.chapter;
+      if(chapterId!==last){
+        chapters.push([e.chapter,index]);last=chapterId;
       }
-      if(!pages.length||pages.at(-1).chapter!==last||pages.at(-1).ids.length===8){
-        pages.push({chapter:last,ids:[]});
+      if(!pages.length||pages.at(-1).chapterId!==last||pages.at(-1).ids.length===8){
+        pages.push({chapter:e.chapter,chapterId,start:index,ids:[]});
       }
-      ids.set(e.id,{entry:e,page:pages.length-1});
+      const item={entry:e,index,page:pages.length-1};
+      ids.set(e.id,item);
+      if(e.link!==undefined){
+        if(!Number.isSafeInteger(e.link)||e.link<1||links.has(e.link))throw Error('关号异常 '+e.id);
+        links.set(e.link,item);
+      }
       pages.at(-1).ids.push(e.id);
     }
-    return {chapters,pages,find:id=>ids.get(id)};
+    return {chapters,pages,find:id=>ids.get(id),findLink:link=>links.get(link)};
   }
   return {players,active,select,key,rank,catalog,tiers};
 })();
@@ -1239,6 +1245,32 @@ const Chart=(()=>{
   // 仅为无效关保留地图位置，不能把畸形篮数传给目录，也不能改变关号。
   const catalog=Progression.catalog(TideLevels.map(l=>TideLevelIssues.has(l.id)?{...l,baskets:1}:l));
   const pages=catalog.pages,chapters=catalog.chapters;
+  const REGIONS=[['冰湾海域','bay','aurora','harbor','reef'],['引潮海域','echo','beacon'],['远航海域','bridge','star','lantern']];
+  const regionNames=new Map(REGIONS.flatMap(([name,...ids])=>ids.map(id=>[id,name])));
+  const regions=new Map(),locations=[];
+  pages.forEach((p,index)=>{
+    const name=regionNames.get(p.chapterId)??'外海航线';
+    if(!regions.has(name))regions.set(name,[]);
+    const stops=regions.get(name);
+    if(p.chapterId!==pages[index-1]?.chapterId)stops.push({first:index,last:index});
+    else stops.at(-1).last=index;
+    locations.push({name,stop:stops.length-1});
+  });
+  const PAGE_SIZE=8;
+  const tabCount=TideLevels.some(l=>l.link>=1000)?6:9;
+  let rememberedPage;
+  const pad=n=>String(n).padStart(2,'0');
+  const node=(parent,tag,text,cls)=>{
+    const el=document.createElement(tag);
+    if(text)el.textContent=text;
+    if(cls)el.className=cls;
+    parent.appendChild(el);
+    return el;
+  };
+  const action=(parent,text,fn,cls)=>{
+    const el=node(parent,'button',text,cls);
+    el.type='button';el.onclick=fn;return el;
+  };
   const chapterOf=n=>catalog.find(TideLevels[n].id).page;
   const next=n=>{
     const l=TideLevels[n+1],i=chapters.findIndex(([,index])=>index===n+1);
@@ -1315,57 +1347,120 @@ const Chart=(()=>{
     shape('M3 -20L15 -6H3Z','#ffcb40',ink);
     g.restore();
   }
-  function show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,map,cup,onDeck}){
-    const total=saved.best.reduce((a,b)=>a+b,0);
-    openPanel('已获 '+total+' / '+ls.length*3+' 星'+(storageOK?'':' · 未持久保存'),'救援航海图','',[[onDeck?'返回首页':'返回本关',()=>{}],['玩法说明',help]]);
-    const header=dialog.querySelector('h2');
-    const invite=document.createElement('button');invite.className='cup-invite';
-    invite.textContent='风暴杯  '+Port.medals(saved)+'/6  ›';
-    invite.onclick=()=>{dialog.close();cup()};
-    header.appendChild(invite);
-    const tabs=document.createElement('div');tabs.className='chapters';
-    const pad=n=>String(n).padStart(2,'0');
-    const page=pages[chapter];
-    const startOf=p=>ls.findIndex(l=>l.id===p.ids[0]);
-    const start=startOf(page),list=ls.slice(start,start+page.ids.length);
+  /** 打开当前档的航海图。航区和航站只读目录，回到地图时恢复本页内的浏览位置。 */
+  function show({dialog,openPanel,help,chapter,number,ls,saved,storageOK,load,cup,onDeck}){
+    const stars='已获 '+saved.best.reduce((a,b)=>a+b,0)+' / '+ls.length*3+' 星'+(storageOK?'':' · 未持久保存');
+    const range=(first,last=first)=>{
+      const start=ls[pages[first].start].link,end=ls[pages[last].start+pages[last].ids.length-1].link;
+      return start===end?pad(start):pad(start)+'–'+pad(end);
+    };
     const go=i=>{dialog.close();load(i)};
-    const missing=saved.best.findIndex((v,i)=>v>0&&v<3&&i>=start&&i<start+list.length);
-    const target=missing>=0?missing:saved.best.findIndex(v=>v>0&&v<3);
-    const cap=dialog.querySelector('b');
-    if(target>=0){
-      const hunt=document.createElement('button');hunt.className='hunt';
-      hunt.textContent='补星 · 第 '+ls[target].link+' 关  ›';
-      hunt.onclick=()=>go(target);cap.appendChild(hunt);
+    const selectedTab='.chapters [aria-pressed=true]';
+    function station(index,focus,levelIndex){
+      rememberedPage=index;
+      const page=pages[index],{start}=page,list=ls.slice(start,start+page.ids.length);
+      dialog.close();
+      openPanel(stars,'救援航海图','',[[onDeck?'返回首页':'返回本关',()=>{}],['玩法说明',help]]);
+      dialog.oncancel=e=>{e.preventDefault();dialog.close()};
+      const header=dialog.querySelector('h2');
+      const tools=node(header,'span',null,'chart-actions');
+      action(tools,'航区总览',()=>{
+        const {name,stop}=locations[index];
+        world(name,Math.floor(stop/PAGE_SIZE),'.world-regions [aria-pressed=true]');
+      },'world-open');
+      action(tools,'风暴杯  '+Port.medals(saved)+'/6  ›',()=>{dialog.close();cup()},'cup-invite');
+      const tabs=node(dialog,'div',null,'chapters');
+      const missing=list.findIndex((_,i)=>saved.best[start+i]>0&&saved.best[start+i]<3);
+      const target=missing>=0?start+missing:saved.best.findIndex(v=>v>0&&v<3);
+      if(target>=0)action(dialog.querySelector('b'),'补星 · 第 '+ls[target].link+' 关  ›',()=>go(target),'hunt');
+      // 四位关号用两行页签，缩小附近航站数量给棋盘留出空间。
+      if(tabCount===6)tabs.classList.add('wide-ranges');
+      const begin=Math.max(0,Math.min(index-Math.floor(tabCount/2),pages.length-tabCount));
+      pages.slice(begin,begin+tabCount).forEach((p,j)=>{
+        const i=begin+j,tab=action(tabs,p.chapter,()=>{if(index!==i)station(i,selectedTab)});
+        node(tab,'small',' '+range(i));
+        tab.setAttribute('aria-pressed',String(index===i));
+      });
+      header.after(tabs);
+      const nav=node(dialog,'nav');
+      if(list.some(l=>l.link>=1000))nav.classList.add('chart-wide-numbers');
+      nav.setAttribute('aria-label',page.chapter);
+      const points=list.map((_,i)=>list.length===4?[i%2?232:88,42+78*i]:[[81,239,239,81][i%4],40+80*Math.floor(i/2)]);
+      draw(nav,points,index);
+      list.forEach((l,j)=>{
+        const i=j+start,[x,y]=points[j],el=action(nav,'',()=>go(i));
+        el.style.left=x/3.2+'%';el.style.top=y/3.2+'%';
+        el.dataset.link=l.link;
+        node(el,'span',pad(l.link)+' · '+l.name,'chart-level-name');
+        if(i===number)el.setAttribute('aria-current','step');
+        if(i===levelIndex)el.classList.add('located');
+        if(l.challenge)el.classList.add('trial');
+        if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');
+        const sub=node(el,'span','★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.beacon!=null?'灯珠 ':l.split?'分球 ':l.reserve?'暂存 ':l.tier+' ')+l.par+'步');
+        if(TideLevelIssues.has(l.id)){el.disabled=true;sub.textContent='暂不可用'}
+      });
+      tabs.after(nav);
+      node(dialog,'a','试玩原版拆扣').href='index.html';
+      if(focus){
+        const button=dialog.querySelector(focus);
+        (button&&!button.disabled?button:dialog.querySelector(selectedTab)).focus({preventScroll:true});
+      }
     }
-    // 每个航站最多八关，最多同时展示九个航站。
-    const begin=Math.max(0,Math.min(chapter-4,pages.length-9));
-    pages.slice(begin,begin+9).forEach((p,j)=>{
-      const i=begin+j,first=startOf(p);
-      const tab=document.createElement('button');
-      tab.textContent=p.chapter+' '+pad(ls[first].link)+'–'+pad(ls[first+p.ids.length-1].link);
-      tab.setAttribute('aria-pressed',String(chapter===i));
-      tab.onclick=()=>{if(chapter!==i){dialog.close();map(i);dialog.querySelector('.chapters [aria-pressed=true]').focus({preventScroll:true})}};
-      tabs.appendChild(tab);
-    });
-    header.after(tabs);
-    const nav=document.createElement('nav');
-    nav.setAttribute('aria-label',page.chapter);
-    const points=list.map((l,i)=>list.length===4?[i%2?232:88,42+78*i]:[[81,239,239,81][i%4],40+80*Math.floor(i/2)]);
-    draw(nav,points,chapter);
-    list.forEach((l,j)=>{
-      const i=j+start,[x,y]=points[j],el=document.createElement('button');
-      el.style.left=x/3.2+'%';el.style.top=y/3.2+'%';
-      el.textContent=pad(l.link)+' · '+l.name;
-      if(i===number)el.setAttribute('aria-current','step');
-      if(l.challenge)el.className='trial';
-      if(saved.best[i]&&saved.best[i]<3)el.classList.add('partial');
-      const sub=document.createElement('span');
-      sub.textContent='★'.repeat(saved.best[i])+'☆'.repeat(3-saved.best[i])+' '+(l.challenge==='noHammer'?'无锤 ':l.clearStars?'清星 ':l.beacon!=null?'灯珠 ':l.split?'分球 ':l.reserve?'暂存 ':l.tier+' ')+l.par+'步';
-      if(TideLevelIssues.has(l.id)){el.disabled=true;sub.textContent='暂不可用'}
-      el.appendChild(sub);nav.appendChild(el);el.onclick=()=>{dialog.close();load(i)};
-    });
-    tabs.after(nav);
-    const link=document.createElement('a');link.textContent='试玩原版拆扣';link.href='index.html';dialog.appendChild(link);
+
+    function locate(item){
+      station(item.page,'[data-link="'+item.entry.link+'"]',item.index);
+    }
+    function world(name,group,focus){
+      const back=()=>station(rememberedPage,'.world-open');
+      dialog.close();
+      openPanel(stars,'航区总览','',[['返回航海图',back]]);
+      dialog.classList.add('world-chart');
+      dialog.oncancel=e=>{e.preventDefault();back()};
+      const body=node(dialog,'div',null,'world-body');
+      dialog.querySelector('h2').after(body);
+      const routes=node(body,'div',null,'world-regions');
+      routes.setAttribute('role','group');routes.setAttribute('aria-label','航区');
+      for(const [region,stops] of regions){
+        const button=action(routes,region,()=>world(region,0,'.world-regions [aria-pressed=true]'));
+        button.setAttribute('aria-pressed',String(region===name));
+        node(button,'small',range(stops[0].first,stops.at(-1).last));
+      }
+      const stops=regions.get(name),grid=node(body,'div',null,'world-stations');
+      grid.setAttribute('role','group');grid.setAttribute('aria-label',name+'的章节');
+      const offset=group*PAGE_SIZE;
+      for(const stop of stops.slice(offset,offset+PAGE_SIZE)){
+        const inside=rememberedPage>=stop.first&&rememberedPage<=stop.last;
+        const button=action(grid,pages[stop.first].chapter,()=>station(inside?rememberedPage:stop.first,selectedTab));
+        if(inside)button.setAttribute('aria-current','location');
+        node(button,'small',range(stop.first,stop.last));
+      }
+      const groups=Math.ceil(stops.length/PAGE_SIZE);
+      if(groups>1){
+        const pager=node(body,'div',null,'world-pages');
+        action(pager,'上一组',()=>world(name,group-1,'.world-stations button')).disabled=group===0;
+        node(pager,'span',(group+1)+' / '+groups);
+        action(pager,'下一组',()=>world(name,group+1,'.world-stations button')).disabled=group===groups-1;
+      }
+      const form=node(body,'form',null,'world-locate');
+      form.setAttribute('role','search');form.setAttribute('aria-label','按关号定位');
+      const label=node(form,'label','关号');label.htmlFor='chart-link';
+      const input=node(form,'input');input.id='chart-link';input.inputMode='numeric';input.maxLength=4;
+      input.setAttribute('aria-describedby','chart-feedback');
+      const submit=node(form,'button','定位');submit.type='submit';
+      action(form,'当前第 '+ls[number].link+' 关',()=>locate(catalog.find(ls[number].id)));
+      const feedback=node(body,'p',null,'world-feedback');feedback.id='chart-feedback';feedback.setAttribute('role','status');
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const value=input.value.trim(),valid=/^\d{1,4}$/.test(value)&&Number(value)>0;
+        const item=valid&&catalog.findLink(Number(value));
+        if(item){locate(item);return}
+        feedback.textContent=valid?'第 '+Number(value)+' 关尚未开放':'请输入 1 至 4 位关号';
+        input.setAttribute('aria-invalid','true');input.focus();
+      };
+      input.oninput=()=>{feedback.textContent='';input.removeAttribute('aria-invalid')};
+      dialog.querySelector(focus).focus({preventScroll:true});
+    }
+    station(chapter??rememberedPage??chapterOf(number));
   }
   return {show,chapterOf,next};
 })();
@@ -1377,10 +1472,23 @@ const Voyage=(()=>{
     {key:'day',title:'每日救援',goal:2,prize:1,verb:'通关',reset:'每日零点更新'},
     {key:'week',title:'每周挑战',goal:5,prize:3,verb:'三星通过',reset:'周一零点更新'}
   ];
+  // 旧档保存的是发布时的中文名。后续修改显示名时保留这里的映射。
+  const badges=[
+    ['bay','冰湾救援','❄'],['aurora','极光航线','✦'],['harbor','双舟港','⚓'],
+    ['reef','珊瑚海','✿'],['echo','回声湾','☾'],['beacon','引潮群岛','☼'],
+    ['bridge','浮桥湾','≋'],['star','星沙群岛','★'],['lantern','远航灯港','♜']
+  ];
+  const historicalIds=new Map(badges.map(([id,name])=>[name,id]));
+  const icons=new Map(badges.map(([id,,icon])=>[id,icon]));
   const monday=d=>d-((d+3)%7+7)%7;
   function restore(s,levels,now){
     const valid=new Set(levels.map(l=>l.id)),raw=s.voyage||{};
-    const v=s.voyage={badge:typeof raw.badge==='string'?raw.badge:''};
+    const badge=typeof raw.badge==='string'?raw.badge:'';
+    const legacyId=()=>badge?(historicalIds.get(badge)??levels.find(l=>l.chapter===badge)?.chapterId??''):'';
+    const badgeId=typeof raw.badgeId==='string'&&raw.badgeId?raw.badgeId:legacyId();
+    // 保留已发布旧版使用的名称字段，章徽展示与佩戴以固定 ID 为准。
+    const current=badgeId&&levels.find(l=>l.chapterId===badgeId);
+    const v=s.voyage={badgeId,badge:current?.chapter??badge};
     for(const {key,goal} of jobs){
       const r=raw[key],period=key==='day'?now:monday(now);
       const ids=Array.isArray(r?.ids)?[...new Set(r.ids.filter(id=>valid.has(id)))].slice(0,goal):[];
@@ -1419,12 +1527,14 @@ const Voyage=(()=>{
   function album(s,levels){
     const species=['海豹','企鹅','海龟'].map(name=>({name,total:0,count:0})),chapters=new Map();
     levels.forEach((l,i)=>{
-      for(const k of l.targets?[0,1]:[l.turtle?2:0]){
+      const kinds=l.targets?[0,1]:[l.turtle?2:0],id=l.chapterId??l.chapter;
+      for(const k of kinds){
         species[k].total++;if(s.best[i])species[k].count++;
       }
-      if(!chapters.has(l.chapter))chapters.set(l.chapter,{name:l.chapter,total:0,count:0,next:-1});
-      const c=chapters.get(l.chapter);c.total++;
-      if(s.best[i])c.count++;else if(c.next<0)c.next=i;
+      if(!chapters.has(id))chapters.set(id,{id,name:l.chapter,icon:icons.get(id)??'◆',total:0,count:0,partners:0,rescued:0,next:-1});
+      const c=chapters.get(id);c.total++;c.partners+=kinds.length;
+      if(s.best[i]){c.count++;c.rescued+=kinds.length}
+      else if(c.next<0)c.next=i;
     });
     return {species,chapters:[...chapters.values()]};
   }
@@ -1443,10 +1553,12 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
   const action=(parent,cls,title,fn)=>{
     const el=node(parent,'button',cls,title);el.onclick=fn;return el;
   };
-  const symbols=['❄','✦','⚓','✿','☾','☼','≋','★','♜'];
+  const ALBUM_PAGE_SIZE=6;
+  const collections=[['all','全部'],['collected','已收藏'],['pending','待救援']];
+  let albumPage,collection='all';
   const title=node(root,'h1','deck-title','冰湾三消');
   node(title,'span','','浮 桥 远 航');
-  const identity=action(root,'identity','',album),score=action(root,'points','',()=>visitPort());
+  const identity=action(root,'identity','',()=>album(true)),score=action(root,'points','',()=>visitPort());
   const play=action(root,'sail','',resume);
   const links=node(root,'div','deck-links');
   function link(name,d,fn){
@@ -1457,7 +1569,7 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
     node(button,'strong','',name);return node(button,'small');
   }
   const chart=link('航海图','M3 7L12 3L20 7L29 3V25L20 29L12 25L3 29ZM12 3V25M20 7V29',()=>map());
-  const pets=link('伙伴图鉴','M7 23Q7 19 12 15Q16 11 20 15Q25 19 25 23Q25 29 17 26Q16 25 15 26Q7 29 7 23ZM3 14a2 3 0 1 0 4 0a2 3 0 1 0-4 0M10 7a2 3 0 1 0 4 0a2 3 0 1 0-4 0M18 7a2 3 0 1 0 4 0a2 3 0 1 0-4 0M25 14a2 3 0 1 0 4 0a2 3 0 1 0-4 0',album);
+  const pets=link('伙伴图鉴','M7 23Q7 19 12 15Q16 11 20 15Q25 19 25 23Q25 29 17 26Q16 25 15 26Q7 29 7 23ZM3 14a2 3 0 1 0 4 0a2 3 0 1 0-4 0M10 7a2 3 0 1 0 4 0a2 3 0 1 0-4 0M18 7a2 3 0 1 0 4 0a2 3 0 1 0-4 0M25 14a2 3 0 1 0 4 0a2 3 0 1 0-4 0',()=>album());
   const missions=link('任务中心','M11 6H5V29H27V6H21M11 3H21V9H11ZM10 18L14 22L22 14',()=>log());
   const harbor=link('救援港','M16 10V29M11 14H21M3 18Q5 27 16 29Q27 27 29 18M3 18L8 20M29 18L24 20M12 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0',()=>visitPort());
   const note=node(root,'div','deck-note');
@@ -1465,8 +1577,8 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
   function refresh(){
     day=Port.day();
     const jobs=Voyage.status(s,levels,day),{chapters}=Voyage.album(s,levels);
-    const badge=chapters.findIndex(c=>c.next<0&&c.name===s.voyage.badge);
-    identity.textContent=Progression.players[slot]+'  ·  '+(badge<0?'见习船长':symbols[badge]+' '+chapters[badge].name);
+    const badge=chapters.find(c=>c.next<0&&c.id===s.voyage.badgeId);
+    identity.textContent=Progression.players[slot]+'  ·  '+(badge?badge.icon+' '+badge.name:'见习船长');
     score.textContent='★ '+s.best.reduce((a,b)=>a+b,0)+' / '+levels.length*3+'  ›';
     play.textContent=(active()?'继续本局':Port.cleared(s)?'继续闯关':'开始救援')+'  ›';
     node(play,'small','','第 '+(s.current+1)+' 关  ·  '+levels[s.current].name);
@@ -1475,7 +1587,7 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
     missions.textContent=jobs.some(j=>j.ready)?'领取建材':jobs.every(j=>j.paid)?'已完成':jobs[0].paid?'本周 '+jobs[1].count+'/5':'今日 '+jobs[0].count+'/2';
     missions.classList.toggle('ready',jobs.some(j=>j.ready));
     harbor.textContent='建材 '+Port.balance(s);
-    note.textContent=!storage()?'未允许存档 · 进度仅本次有效':active()?'本局已暂停 · 选新关将结束本局':badge<0?'集齐一章伙伴，在图鉴佩戴章徽':'已佩戴  ·  '+s.voyage.badge+'章徽';
+    note.textContent=!storage()?'未允许存档 · 进度仅本次有效':active()?'本局已暂停 · 选新关将结束本局':badge?'已佩戴  ·  '+badge.name+'章徽':'集齐一章伙伴，在图鉴佩戴章徽';
   }
   function mode(open){
     root.hidden=!open;document.body.classList.toggle('on-deck',open);
@@ -1510,9 +1622,19 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
       el.disabled=j.blocked||j.paid;
     }
   }
-  function album(){
+  /** 打开图鉴。页码和筛选在本页面内保留，点击首页章徽可直达已佩戴的章节。 */
+  function album(direct=false){
     const {species,chapters}=Voyage.album(s,levels);
-    const body=book('已收藏 '+chapters.filter(c=>c.next<0).length+' / '+chapters.length+' 枚章徽','伙伴图鉴','点章节去救援，集齐后可佩戴章徽。');
+    const collected=chapters.filter(c=>c.next<0);
+    const wornIndex=chapters.findIndex(c=>c.next<0&&c.id===s.voyage.badgeId);
+    if(direct)collection='all';
+    if(direct||albumPage===undefined){
+      const current=chapters.findIndex(c=>c.id===levels[s.current].chapterId);
+      albumPage=Math.floor((wornIndex>=0?wornIndex:Math.max(0,current))/ALBUM_PAGE_SIZE);
+    }
+    const body=book('已收藏 '+collected.length+' / '+chapters.length+' 枚章徽','伙伴图鉴','');
+    dialog.classList.add('album');
+    dialog.oncancel=e=>{e.preventDefault();dialog.close()};
     const row=node(body,'div','species');
     for(const [i,a] of species.entries()){
       const card=node(row,'div');
@@ -1531,16 +1653,48 @@ function createVoyageView(view,s,{slot,reef,penguin,save,openPanel,load,map,visi
       if(i===2)for(const k of [-1,0,1])dot(k*9,-18+Math.abs(k)*5,3,3,'#1ca57e');
       node(card,'strong','',a.name);node(card,'small','',a.count+' / '+a.total);
     }
-    const grid=node(body,'div','badges');
-    chapters.forEach((c,i)=>{
-      const worn=c.name===s.voyage.badge,done=c.next<0;
-      const btn=action(grid,worn?'worn':done?'lit':'',symbols[i],()=>{
-        dialog.close();
-        if(!done){load(c.next);return}
-        s.voyage.badge=c.name;save();refresh();album();
-      });
-      node(btn,'strong','',c.name);node(btn,'small','',done?worn?'已佩戴':'佩戴':c.count+' / '+c.total);
-    });
+    const filters=node(body,'div','album-filters');
+    filters.setAttribute('role','group');filters.setAttribute('aria-label','筛选章徽');
+    const catalog=node(body,'section','album-catalog');
+    catalog.setAttribute('aria-label','章节收藏');
+    const pageStatus=node(catalog,'p','album-page-status');
+    pageStatus.setAttribute('role','status');pageStatus.tabIndex=-1;
+    const grid=node(catalog,'div','badges');
+    const pager=node(catalog,'div','album-pager');
+    const changePage=delta=>{albumPage+=delta;render();pageStatus.focus()};
+    const prev=action(pager,'','上一页',()=>changePage(-1));
+    const next=action(pager,'','下一页',()=>changePage(1));
+    const filterButtons=collections.map(([id,title])=>[id,action(filters,'',title,()=>{
+      if(collection===id)return;
+      collection=id;albumPage=0;render();
+    })]);
+    function render(){
+      const entries=collection==='all'?chapters:collection==='collected'?collected:chapters.filter(c=>c.next>=0);
+      const pages=Math.ceil(entries.length/ALBUM_PAGE_SIZE);
+      albumPage=Math.max(0,Math.min(albumPage,pages-1));
+      filterButtons.forEach(([id,button])=>button.setAttribute('aria-pressed',String(id===collection)));
+      pageStatus.textContent=pages?'第 '+(albumPage+1)+' / '+pages+' 页':'暂无'+(collection==='collected'?'已收藏':'待救援')+'章徽';
+      pager.hidden=pages<2;
+      prev.disabled=albumPage===0;next.disabled=albumPage>=pages-1;
+      grid.replaceChildren();
+      const start=albumPage*ALBUM_PAGE_SIZE;
+      for(const c of entries.slice(start,start+ALBUM_PAGE_SIZE)){
+        const done=c.next<0,worn=done&&c.id===s.voyage.badgeId;
+        const button=action(grid,worn?'worn':done?'lit':'','',()=>{
+          if(!done){dialog.close();load(c.next);return}
+          if(worn)return;
+          s.voyage.badgeId=c.id;s.voyage.badge=c.name;save();refresh();render();
+          grid.querySelector('.worn').focus({preventScroll:true});
+        });
+        if(done)button.setAttribute('aria-pressed',String(worn));
+        const icon=node(button,'span','badge-icon',c.icon);icon.setAttribute('aria-hidden','true');
+        node(button,'strong','',c.name);
+        node(button,'small','','伙伴 '+c.rescued+' / '+c.partners);
+        node(button,'small','badge-action',done?worn?'已佩戴':'佩戴章徽':'前往第 '+levels[c.next].link+' 关');
+      }
+    }
+    render();
+    if(direct)grid.querySelector('.worn')?.focus({preventScroll:true});
   }
   function draw(t){
     if(day!==Port.day())refresh();
@@ -1771,7 +1925,7 @@ function perform(action,offset=0){
 }
 function openPanel(header,title,text,actions,won=false){
   hideTileTip();
-  dialog.replaceChildren();dialog.classList.remove('arrival','prize','cup-list','cup-result','rank-panel','book','dispatch');dialog.classList.toggle('won',won);
+  dialog.replaceChildren();dialog.classList.remove('arrival','prize','cup-list','cup-result','rank-panel','book','dispatch','world-chart','album');dialog.classList.toggle('won',won);
   const add=(tag,str)=>{const el=document.createElement(tag);el.textContent=str;dialog.appendChild(el);return el};
   add('b',header);add('h2',title);if(text)add('p',text);
   for(const [name,fn] of actions){
@@ -1813,7 +1967,7 @@ function help(){
 }
 function map(chapter){
   const current=deck.open?saved.current:number;
-  Chart.show({dialog,openPanel,help,chapter:chapter??Chart.chapterOf(current),number:current,ls,saved,storageOK,load,map,onDeck:deck.open,cup:cupList});
+  Chart.show({dialog,openPanel,help,chapter,number:current,ls,saved,storageOK,load,onDeck:deck.open,cup:cupList});
 }
 // 每日题和风暴杯共享临时主线快照，在同一场比赛中重试或换题不覆盖它。
 function suspendMain(){
@@ -2039,7 +2193,7 @@ function settleTide(){
       const last=number===ls.length-1;
       saved.best[number]=Math.max(saved.best[number],stars);
       const earned=Voyage.record(saved,ls,number,stars,Port.day());
-      const badge=first&&ls.every((l,i)=>l.chapter!==level.chapter||saved.best[i]);
+      const badge=first&&ls.every((l,i)=>l.chapterId!==level.chapterId||saved.best[i]);
       if(!last&&!TideLevelIssues.has(ls[number+1].id))saved.current=number+1;save();
       const reefOpen=first&&level.chapter==='珊瑚海'&&Port.reefOpen(saved);
       const unlock=newStar&&Port.ornaments.find(([,threshold])=>Port.stars(saved)===threshold);
@@ -2089,7 +2243,7 @@ function settleTide(){
   say((chain.chain>1?chain.chain+' 连消 · ':'')+(gain?'入篮 +'+gain+unit():feedback)+' · '+targetText()+(hammer&&!T.options(board,false,level.storm).next().value?'，试用锤子':''));
   sync();
 }
-function mapAfterWin(){load(number,null,()=>map())}
+function mapAfterWin(){load(number,null,()=>map(Chart.chapterOf(number)))}
 // 禁用的空格仍可能收到 pointerdown。只有两个实际方块才能进入交换预览。
 const occupied=(b,i)=>!!b?.[i]&&b[i]!=='.';
 function pointerMove(e){

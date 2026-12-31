@@ -1,0 +1,17 @@
+2026-12-30T16:52:49.410Z PASS INPUT-01 empty mouse and touch drag, cancel, undo, level 6 three stars, selection and dual baskets
+2026-12-30T16:52:57.074Z PASS CAP-11 isolated invalid level, safe startup, map, resume, old save and reload
+2026-12-30T16:53:00.819Z PASS CAP-19 corrupt undo rejected, current board, stars and restart
+2026-12-30T16:53:08.434Z PASS PKG-07 current pack only, missing pack retry, stale reply, ID links, no hint still 3 stars
+2026-12-30T16:53:19.883Z PASS PKG-09 home and Esc with unavailable packs, active board preserved, resume retries original save
+2026-12-30T16:53:22.171Z PASS PKG-10 legacy bundle retried after failure, hints intact and successful response reused across packs
+2026-12-30T16:54:05.803Z PASS HOME-01 dispatch, return, undo, wrong last choice, split, tasks, migration and album
+2026-12-30T16:54:30.334Z PASS FX-04 chains, star replay, region, reduced motion, keyboard and narrow screen
+2026-12-30T16:55:02.929Z PASS BAY-43 v1 recovery, star hunt, beacon required, roster pages
+2026-12-30T16:55:32.710Z PASS four local slots, cancel, switch, replay, tied stars and old save
+2026-12-30T16:56:22.669Z PASS port build, pets, daily repeat, resume, legacy, full harbor, day/night and fireworks
+2026-12-30T16:56:56.165Z PASS reef map, 20 save, no hammer, stars, undo, daily return, turtle and roster
+2026-12-30T16:57:21.249Z PASS tile descriptions: daily buoy, mouse, keyboard, taps, drag, hammer, stars and 320px
+2026-12-30T16:58:21.837Z PASS chart 9 chapters x 11 sizes, safe areas, help, last level, return
+2026-12-30T16:58:38.815Z PASS MAP-02 world regions, touch/keyboard/mouse, station memory, 2000 entries and four-digit layout
+2026-12-30T16:59:46.148Z PASS storm 6 gold, practice, retry, undo, port, resume and reload
+2026-12-30T17:00:15.147Z PASS old save, routing lock, undo, hammer, hint, 1/2 stars, offline mouse, storage disabled

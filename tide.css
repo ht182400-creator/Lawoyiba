@@ -219,6 +219,27 @@ dialog.book{width:92cqw;padding:4cqw;background:linear-gradient(#fff,#d7f6ff)}
 .book small{font-size:3.5cqw}
 .book button.lit{background:#ffe58b;color:#6a410d}
 .book button.worn{background:#105a80;color:#ffe17b}
+.album .species{margin:2cqw 0 2.5cqw}
+.album .species canvas{width:14cqw;height:14cqw}
+.album .album-filters,.album .album-pager{display:grid;gap:1.5cqw;grid-template-columns:repeat(3,minmax(0,1fr))}
+.album .album-pager{grid-template-columns:repeat(2,minmax(0,1fr))}
+.album .album-pager[hidden]{display:none}
+.album .album-filters button,.album .album-pager button{margin:0;padding:1.6cqw .6cqw;border-radius:2.2cqw;font-size:3.9cqw;color:#164b67;background:#eafaff;box-shadow:none;border:1px solid #83c8de}
+.album .album-filters button[aria-pressed=true]{background:#126082;border-color:#126082;color:#fff}
+.album .album-pager button:disabled{opacity:.58;cursor:default}
+.album .album-page-status{color:#285772;font-size:3.7cqw;margin:1.5cqw 0}
+.album .badges{margin:0 0 2.1cqw}
+.album .badges button{padding:1.5cqw .4cqw;line-height:1.2;min-width:0}
+.album .badge-icon{display:block;font-size:5.9cqw;line-height:1}
+.album .badges strong{margin:.7cqw 0 .35cqw}
+.album .badge-action{margin-top:.5cqw;font-weight:800}
+@container (max-width:280px){
+  .album .species{margin:1.4cqw 0 2.2cqw}
+  .album .species canvas{width:12cqw;height:12cqw}
+  .album .album-filters button,.album .album-pager button{font-size:4.4cqw}
+  .album .badges strong{font-size:4.5cqw}
+  .album .badges small,.album .album-page-status{font-size:4cqw}
+}
 .job{background:#fff;border-radius:4cqw;padding:4cqw;margin:3cqw 0 5cqw;text-align:left;box-shadow:0 1cqw #b4e2f0}
 .job strong{font-size:5cqw}
 .job-bar{height:2cqw;background:#d4edfa;border-radius:3cqw;overflow:hidden;margin-bottom:1cqw}
@@ -229,6 +250,46 @@ dialog.book{width:92cqw;padding:4cqw;background:linear-gradient(#fff,#d7f6ff)}
 @container (max-width:280px){
   dialog:has(.chapters) nav{aspect-ratio:1.105}
   dialog:has(.chapters) nav button{padding:.3cqw;height:22%}
+}
+
+.chart-actions{display:flex;align-items:center;gap:1.2cqw}
+dialog .chart-actions button{width:auto;margin:0;padding:1.1cqw 2cqw;font-size:3.7cqw;white-space:nowrap}
+dialog .world-open{color:#fff;background:#126282;box-shadow:0 2px #094a63}
+dialog .chapters button{white-space:normal}
+dialog .chapters button small{font-size:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+dialog .chapters.wide-ranges button small{display:block;line-height:1.15}
+dialog nav .chart-level-name{font-size:inherit;line-height:1.18;color:inherit;overflow-wrap:anywhere}
+dialog .chapters+nav.chart-wide-numbers button{width:45%;height:21.5%;padding:.4cqw}
+dialog nav button.located{border-color:#ff9d38;outline:2px solid #ff9d38;outline-offset:1px}
+
+dialog.world-chart{width:93cqw;padding:3.2cqw;border-color:#80d8ee;background:linear-gradient(#f2ffff,#cbedf8);text-align:left}
+.world-chart h2{font-size:6.5cqw;margin:1cqw 0 2.6cqw}
+.world-chart>button{margin-top:2cqw;background:#ffdc72;box-shadow:0 2px #d99427}
+.world-regions,.world-stations{display:grid;gap:1.4cqw}
+.world-regions{grid-template-columns:repeat(3,minmax(0,1fr));padding:2cqw;border-radius:3.5cqw;background:#13557d}
+.world-regions button,.world-stations button{margin:0;min-width:0;padding:1.8cqw .7cqw;line-height:1.18;font-size:4.3cqw;box-shadow:none}
+.world-regions button{background:#277e9e;color:#fff;border:1px solid #75c4d9}
+.world-regions button[aria-pressed=true]{background:#ffe097;color:#164356;border-color:#ffe097}
+.world-regions small,.world-stations small{display:block;margin-top:.65cqw;font-size:.83em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.world-stations{grid-template-columns:repeat(2,minmax(0,1fr));padding-block:1.8cqw}
+.world-stations button{background:#f2feff;border:1px solid #83c9db;color:#154962}
+.world-stations button[aria-current]{background:#d4faff;border-color:#1080a4}
+.world-pages,.world-locate{display:flex;align-items:center;gap:1.4cqw}
+.world-pages{justify-content:space-between;margin-bottom:1.8cqw}
+.world-pages button,.world-locate button{width:auto;margin:0;padding:1.25cqw 2cqw;font-size:inherit;white-space:nowrap;background:#e8faff;box-shadow:none;border:1px solid #81c3d8}
+.world-pages button:disabled{opacity:.5;cursor:default}
+.world-locate label{white-space:nowrap;font-weight:bold}
+.world-locate input{min-width:0;flex:1;padding:1.3cqw .8cqw;border:1px solid #5aa3bd;border-radius:1.5cqw;color:#123f5b;font:inherit;background:#fff;user-select:text;-webkit-user-select:text}
+.world-locate button[type=submit]{background:#126282;color:#fff;border-color:#126282}
+.world-locate input:focus-visible{outline:2px solid #126282;outline-offset:1px}
+.world-locate input[aria-invalid=true]{border-color:#a33627}
+.world-feedback{color:#8d3024}
+.world-feedback:empty{margin:0}
+@container (max-width:270px){
+  dialog .chart-actions button{font-size:4cqw;padding:1.2cqw}
+  dialog.world-chart{width:97cqw;padding:2.3cqw}
+  .world-regions button,.world-stations button{font-size:4.8cqw}
+  .world-locate{font-size:4.6cqw}
 }
 
 @container (max-width:280px){

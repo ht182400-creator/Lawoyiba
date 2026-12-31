@@ -31,21 +31,27 @@ const Progression=(()=>{
   const tiers=['入门','普通','进阶','挑战'];
   /** 分章分页，单页最多八个航标。只处理目录，不载入棋盘或提示表。 */
   function catalog(entries){
-    const ids=new Map(),pages=[],chapters=[];
+    const ids=new Map(),links=new Map(),pages=[],chapters=[];
     let last;
     for(const e of entries){
       if(!e.id||ids.has(e.id)||!e.chapter||!tiers.includes(e.tier))throw Error('目录异常 '+e.id);
       if(!Number.isInteger(e.baskets)||e.baskets<1||e.baskets>3)throw Error('槽位数异常 '+e.id);
-      if(e.chapter!==last){
-        chapters.push([e.chapter,ids.size]);last=e.chapter;
+      const index=ids.size,chapterId=e.chapterId??e.chapter;
+      if(chapterId!==last){
+        chapters.push([e.chapter,index]);last=chapterId;
       }
-      if(!pages.length||pages.at(-1).chapter!==last||pages.at(-1).ids.length===8){
-        pages.push({chapter:last,ids:[]});
+      if(!pages.length||pages.at(-1).chapterId!==last||pages.at(-1).ids.length===8){
+        pages.push({chapter:e.chapter,chapterId,start:index,ids:[]});
       }
-      ids.set(e.id,{entry:e,page:pages.length-1});
+      const item={entry:e,index,page:pages.length-1};
+      ids.set(e.id,item);
+      if(e.link!==undefined){
+        if(!Number.isSafeInteger(e.link)||e.link<1||links.has(e.link))throw Error('关号异常 '+e.id);
+        links.set(e.link,item);
+      }
       pages.at(-1).ids.push(e.id);
     }
-    return {chapters,pages,find:id=>ids.get(id)};
+    return {chapters,pages,find:id=>ids.get(id),findLink:link=>links.get(link)};
   }
   return {players,active,select,key,rank,catalog,tiers};
 })();

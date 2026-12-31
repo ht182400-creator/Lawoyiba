@@ -26,9 +26,32 @@ test('LOG-01 旧末关续至 41，重玩不再推进，章徽分档保存',()=>{
   V.restore(s,L,100).badge='双舟港';
   const back=S.decode(S.encode(s,L),L);
   assert.equal(back.current,39);assert.equal(back.voyage.badge,'双舟港');
+  assert.equal(V.restore(back,L,100).badgeId,'harbor');
   assert.equal(V.album(back,L).chapters.filter(c=>c.next<0).length,6);
   assert.equal(V.album(back,L).chapters[6].next,40);assert.equal(V.restore(fresh(),L,100).badge,'');
   back.best.fill(1);assert.deepEqual(V.album(back,L).species.map(a=>a.count),[46,30,14]);
+});
+test('ALBUM-01 旧章徽迁移和改名、双篮伙伴计数、第十章默认徽章',()=>{
+  const renamed=L.map(l=>l.chapterId==='harbor'?{...l,chapter:'双舟新港'}:l);
+  const next=[...renamed,...[61,62].map(link=>({...L[0],id:'bay-00'+link,link,chapterId:'outer',chapter:'外海航站'}))];
+  const first=P.restore(S.decode(JSON.stringify({version:2,currentId:'bay-0018',bestById:{'bay-0017':1,'bay-0061':2},
+    voyage:{badge:'双舟港',day:{period:100,ids:['bay-0017'],paid:false}}}),next));
+  assert.deepEqual(V.restore(first,next,100),{
+    badgeId:'harbor',badge:'双舟新港',day:{period:100,ids:['bay-0017'],paid:false},
+    week:{period:V.monday(100),ids:[],paid:false}
+  });
+  const byId=new Map(V.album(first,next).chapters.map(c=>[c.id,c]));
+  assert.deepEqual(byId.get('harbor'),{id:'harbor',name:'双舟新港',icon:'⚓',total:4,count:1,partners:8,rescued:2,next:17});
+  assert.deepEqual(byId.get('outer'),{id:'outer',name:'外海航站',icon:'◆',total:2,count:1,partners:2,rescued:1,next:61});
+  first.best[61]=3;
+  assert.equal(V.album(first,next).chapters.at(-1).next,-1);
+  first.voyage.badge='引潮群岛';
+  assert.equal(V.restore(first,next,100).badgeId,'harbor');
+  const {voyage}=S.decode(S.encode(first,next),next);
+  assert.equal(voyage.badgeId,'harbor');assert.equal(voyage.badge,'双舟新港');
+  const missing={...first,voyage:{badgeId:'unavailable',badge:'暂时下架'}};
+  assert.equal(V.restore(missing,next,100).badgeId,'unavailable');
+  assert.equal(V.restore(fresh(),L,100).badgeId,'');
 });
 test('LOG-02 每日按主线 ID 去重，持久化一次领奖，跨日清空，时钟回拨暂停',()=>{
   const s=fresh();

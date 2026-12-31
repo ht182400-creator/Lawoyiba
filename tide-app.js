@@ -198,7 +198,7 @@ function perform(action,offset=0){
 }
 function openPanel(header,title,text,actions,won=false){
   hideTileTip();
-  dialog.replaceChildren();dialog.classList.remove('arrival','prize','cup-list','cup-result','rank-panel','book','dispatch');dialog.classList.toggle('won',won);
+  dialog.replaceChildren();dialog.classList.remove('arrival','prize','cup-list','cup-result','rank-panel','book','dispatch','world-chart','album');dialog.classList.toggle('won',won);
   const add=(tag,str)=>{const el=document.createElement(tag);el.textContent=str;dialog.appendChild(el);return el};
   add('b',header);add('h2',title);if(text)add('p',text);
   for(const [name,fn] of actions){
@@ -240,7 +240,7 @@ function help(){
 }
 function map(chapter){
   const current=deck.open?saved.current:number;
-  Chart.show({dialog,openPanel,help,chapter:chapter??Chart.chapterOf(current),number:current,ls,saved,storageOK,load,map,onDeck:deck.open,cup:cupList});
+  Chart.show({dialog,openPanel,help,chapter,number:current,ls,saved,storageOK,load,onDeck:deck.open,cup:cupList});
 }
 // 每日题和风暴杯共享临时主线快照，在同一场比赛中重试或换题不覆盖它。
 function suspendMain(){
@@ -466,7 +466,7 @@ function settleTide(){
       const last=number===ls.length-1;
       saved.best[number]=Math.max(saved.best[number],stars);
       const earned=Voyage.record(saved,ls,number,stars,Port.day());
-      const badge=first&&ls.every((l,i)=>l.chapter!==level.chapter||saved.best[i]);
+      const badge=first&&ls.every((l,i)=>l.chapterId!==level.chapterId||saved.best[i]);
       if(!last&&!TideLevelIssues.has(ls[number+1].id))saved.current=number+1;save();
       const reefOpen=first&&level.chapter==='珊瑚海'&&Port.reefOpen(saved);
       const unlock=newStar&&Port.ornaments.find(([,threshold])=>Port.stars(saved)===threshold);
@@ -516,7 +516,7 @@ function settleTide(){
   say((chain.chain>1?chain.chain+' 连消 · ':'')+(gain?'入篮 +'+gain+unit():feedback)+' · '+targetText()+(hammer&&!T.options(board,false,level.storm).next().value?'，试用锤子':''));
   sync();
 }
-function mapAfterWin(){load(number,null,()=>map())}
+function mapAfterWin(){load(number,null,()=>map(Chart.chapterOf(number)))}
 // 禁用的空格仍可能收到 pointerdown。只有两个实际方块才能进入交换预览。
 const occupied=(b,i)=>!!b?.[i]&&b[i]!=='.';
 function pointerMove(e){

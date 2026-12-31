@@ -15,12 +15,15 @@ test('RANK-02 沿用原档，越界回退与档位隔离',()=>{
 });
 test('SCALE-01 分批目录验证 100 / 200 / 500 / 1000 / 2000，每页至多八个航标',()=>{
   for(const count of [100,200,500,1000,2000]){
-    const entries=Array.from({length:count},(_,i)=>({id:'sample-'+i,chapter:'chapter-'+Math.floor(i/20),tier:P.tiers[i%4],baskets:i%3+1}));
+    const entries=Array.from({length:count},(_,i)=>({id:'sample-'+i,link:i+1,chapter:'chapter-'+Math.floor(i/20),tier:P.tiers[i%4],baskets:i%3+1}));
     const c=P.catalog(entries);
     assert.equal(c.pages.length,count/20*3);
     assert.ok(c.pages.every(p=>p.ids.length<=8&&p.ids.every(id=>c.find(id).entry.chapter===p.chapter)));
     assert.deepEqual(c.pages.flatMap(p=>p.ids),entries.map(e=>e.id));
     assert.equal(c.find(entries.at(-1).id).page,c.pages.length-1);
+    assert.equal(c.findLink(count),c.find(entries.at(-1).id));
+    assert.equal(c.pages.at(-1).start,count-4);
+    assert.equal(c.findLink(count+1),undefined);
     assert.equal(P.rank([{slot:0,best:Array(count).fill(3)}])[0].stars,3*count);
   }
 });
@@ -34,6 +37,7 @@ test('SCALE-02 实际目录九章，旧槽位与目录一致，拒绝重号与�
     assert.ok(l.baskets<=2);
   });
   assert.throws(()=>P.catalog([L[0],L[0]]));
+  assert.throws(()=>P.catalog([L[0],{...L[1],link:L[0].link}]),/关号/);
   assert.throws(()=>P.catalog([{...L[0],baskets:0}]));
 });
 test('CHANNEL-01 无服务与未同意不上传，接口只传成绩，好友数据留在平台',async()=>{
