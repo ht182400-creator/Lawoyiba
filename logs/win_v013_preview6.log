@@ -1,0 +1,3 @@
+2026-12-31T11:02:03.674Z PASS FX-04 no-preference hold 1563 ms, explicit next
+2026-12-31T11:02:07.589Z PASS FX-04 reduce hold 1524 ms, explicit next
+2026-12-31T11:02:10.482Z PASS FX-04 relay navigation cancels pending result

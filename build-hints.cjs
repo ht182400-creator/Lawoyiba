@@ -41,7 +41,8 @@ for(const [id,data] of packs){
   const body="(function(data){if(typeof module!=='undefined')module.exports=data;else document.currentScript.payload=data})(";
   output.set('pack-'+id+'.js',header+body+JSON.stringify(data)+');\n');
 }
-const files=['tide.html','tide.js','tide.css','tide-rules.js','demo.js','index.html','rules.js',...output.keys()];
+const files=['tide.html','tide.js','tide.css','tide-rules.js','demo.js','index.html','rules.js',
+  'board-lab.html',...output.keys()];
 // 已运行的早期 4189 服务只允许原文件名。单独兼容入口不随新版离线包发布。
 output.set('tide-levels.js',header+
   "if(typeof module!=='undefined')module.exports=require('./content.cjs').main;\n"+

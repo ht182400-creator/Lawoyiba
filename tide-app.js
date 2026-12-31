@@ -2,11 +2,17 @@
 (()=>{
 let number=0,level,board,historySteps=[],anim=null,hinted=[],message='',muted=false,buttons=[],finished=false;
 const remaining=()=>level.moves-historySteps.length;
+const WIN_HOLD_MS=1500;
+// null 表示没有等待中的结算，0 表示尚未绘制第一帧完整的获救画面。
+let winDue=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&winDue!==null)winDue=0});
 const view=createBayView(()=>muted);
 const reef=createReef(view),storm=createStormView(view);
 const {$,g,dialog,navy,white,gold,box,oval,path,line,gradient,label,local,shine,ball,backdrop,pulley,rope,seal,skins,tile,cx,clamp,tone,button,topBar}=view;
-const T=Tide,ls=TideLevels, row=i=>Math.floor(i/5), X=i=>cx(i%5),Y=i=>238+row(i)*48;
-const ballY=(b,c)=>238+48*(6-T.height(b,c))-37;
+const lab=document.body.hasAttribute('data-board-lab')?createBoardLab(view):null;
+let T=Tide;
+const ls=TideLevels, row=i=>Math.floor(i/5), X=i=>cx(i%5),Y=i=>238+(row(i)-(lab?.frame??0))*48;
+const ballY=(b,c)=>lab?Math.max(201,Y((level.rows-T.height(b,c))*5)-37):238+48*(6-T.height(b,c))-37;
 const mix=(a,b,f)=>a+(b-a)*f, smooth=x=>x*x*(3-2*x);
 const fx=createRescueFx(view);
 let coast="";
@@ -16,7 +22,7 @@ function offline(e){
   if(storageOK)console.warn('浏览器未允许存档，成绩仅本局有效',e.name);
   storageOK=false;
 }
-try{
+if(!lab)try{
   slot=Progression.active(localStorage);
   raw=S.readSlot(localStorage,slot,ls,Progression);
 }catch(e){offline(e)}
@@ -28,7 +34,7 @@ muted=saved.silent;
 Voyage.restore(saved,ls,Port.day());
 const routes=['全给海豹','全给企鹅','各送一颗'];
 function save(){
-  if(storageOK)try{const encoded=S.encode(saved,ls);
+  if(!lab&&storageOK)try{const encoded=S.encode(saved,ls);
     localStorage.setItem(saveKey,encoded);
     if(localStorage.getItem(saveKey)!==encoded)throw Error('写入后校验失败')}catch(e){offline(e)}
 }
@@ -43,13 +49,15 @@ function acceptState(l,s){
 }
 let hammer=false,armed=false,drag=null,selected=-1,usedHint=false,combo=0,basket=[];
 const unit=()=>level.targets||level.pearls.length?' 点':' 颗';
-const special=k=>T.star(k)?'海星':T.ice(k)?'薄冰':T.buoy(k)?'浮标':'';
+const special=k=>T.queued(k)?'储备':T.inner(k)?'双层':T.star(k)?'海星':T.ice(k)?'薄冰':T.buoy(k)?'浮标':'';
 // 方块说明独立于解题提示，不触发求解、扣步或星级变化。
 const tileTip=$('#tile-tip');
 let tipOwner=-1;
 function tileInfo(k){
   const name=special(k);
   if(!name)return null;
+  if(T.queued(k))return ['储备排','下排先落，每次有效交换放下一排'];
+  if(T.inner(k))return ['双层 · 命中后换色','下一层是'+skins[T.inner(k)][3]];
   if(T.ice(k))return [name+' · 先破冰，再消除',hammer?'首次命中只碎冰，锤击可直接清除':'首次命中只碎冰，方块会留下'];
   if(level.storm)return [name+(T.star(k)?' · 九格爆破':' · 横扫整行'),'与相邻海星或浮标交换可合击'];
   const trigger=hammer?'同色三消、锤击或连锁都能触发':'同色三消或连锁命中时触发';
@@ -91,14 +99,24 @@ function say(s){
 function resetInput(){hideTileTip();drag=null;selected=-1;armed=false;hinted=[]}
 function sync(){
   buttons.forEach((el,i)=>{
-    el.disabled=!!anim||finished||board[i]==='.';
+    if(lab){
+      el.hidden=i>=board.length||!lab.visible(i);
+      if(el.hidden){el.disabled=true;return}
+      el.style.top=(214+(row(i)-lab.top)*48)/7.5+'%';
+    }
+    el.disabled=!!anim||finished||board[i]==='.'||T.queued(board[i]);
     const info=tileInfo(board[i]);
     if(info)el.setAttribute('aria-description',info.join('。'));
     else el.removeAttribute('aria-description');
     if(board[i]==='.')el.removeAttribute('aria-label');
     else el.setAttribute('aria-label',(row(i)+1)+'行'+(i%5+1)+'列 '+special(board[i])+skins[T.color(board[i])][3]);
   });
-  menu.setAttribute('aria-label',level.storm?'风暴杯选关':dailyDay===null?'选择关卡':'挑战说明');
+  menu.setAttribute('aria-label',lab?'切换样板':level.storm?'风暴杯选关':dailyDay===null?'选择关卡':'挑战说明');
+  if(peek){
+    peek.hidden=!lab.lower;
+    peek.disabled=!!anim||finished;
+    peek.setAttribute('aria-label',lab.top?'查看上方两行':'查看下方两行');
+  }
   gate.hidden=!level.targets;
   gate.disabled=!!anim||finished||!canRoute();
   gate.setAttribute('aria-label',level.reserve?(canRoute()?(side<0?'分配金球':'改派金球'):'清空中列后暂存'):'中列分给'+animals[side]+(canRoute()?'，点击切换':'，已固定'));
@@ -124,9 +142,10 @@ function unavailable(next,reason,retry){
 }
 const {load,cancel,table}=createNavigation(enter,unavailable);
 function showHome(){
-  dialog.close();cancel();deck.show();
+  winDue=null;dialog.close();cancel();deck.show();
 }
 function enter(n,day,next,persist=true){
+  winDue=null;
   deck.hide();port.hide();
   dailyDay=day;
   if(day===null)checkpoint=null;
@@ -137,9 +156,19 @@ function enter(n,day,next,persist=true){
   hinted=level.intro||[];
   say(level.tip);sync();
 }
+function openSample(key){
+  dialog.close();
+  const next=lab.enter(key);
+  T=createTideRules(next.rows,next.experiment);
+  enter(0,null,next,false);
+}
 function rewind(){
-  if(anim||!historySteps.length||!acceptState(level,historySteps.at(-1)))return;
-  ({board,hammer,combo,basket,side}=historySteps.pop());finished=false;resetInput();say('已撤回 · 棋盘、步数和工具已恢复');sync();
+  const prior=historySteps.at(-1);
+  if(anim||!prior||!acceptState(prior.labLevel||level,prior))return;
+  const step=historySteps.pop();
+  ({board,hammer,combo,basket,side}=step);
+  if(lab){level=step.labLevel;lab.resume(level);lab.restore(step.top)}
+  finished=false;resetInput();say(lab?'已撤回 · 棋盘、配重与视野已恢复':'已撤回 · 棋盘、步数和工具已恢复');sync();
 }
 function advise(){
   if(anim||finished)return;
@@ -148,8 +177,8 @@ function advise(){
     const d=T.destinations(level).find(i=>T.won(level,board,i));
     if(d!=null){usedHint=true;say('点暂存槽，选择'+routes[d]+'即可获救');sync();return}
   }
-  if(!table(level)){say('本关提示暂不可用 · 可继续游戏，不扣星');sync();return}
-  const plan=S.hint(T,table(level),level,board,hammer,remaining(),side);
+  if(!lab&&!table(level)){say('本关提示暂不可用 · 可继续游戏，不扣星');sync();return}
+  const plan=lab?lab.hint(T,board,remaining()):S.hint(T,table(level),level,board,hammer,remaining(),side);
   if(!plan){
     say('这条路无法获救，请撤回换条路');sync();return;
   }
@@ -191,7 +220,8 @@ function perform(action,offset=0){
     time+=round.duration;
   }
   if(!acceptState(level,{board:result.board,hammer:result.hammer,combo,basket:cargoOrder,side}))return;
-  historySteps.push({board,hammer,combo,basket,side});
+  historySteps.push({board,hammer,combo,basket,side,top:lab?.top});
+  if(lab){historySteps.at(-1).labLevel=level;lab.prepare(result.rounds)}
   anim={...result,scores:RescueFx.scores(result.rounds,smash),action,offset,smash,basket:cargoOrder,start:performance.now(),duration:time,seen:-1};
   if(!level.storm)combo=Math.max(combo,result.rounds.length-Number(smash));
   say(smash?'破冰锤 · 开路！':'交换成功');tone(smash?210:410,smash?90:680);sync();
@@ -205,9 +235,20 @@ function openPanel(header,title,text,actions,won=false){
     const el=add('button',name);el.onclick=()=>{dialog.close();fn()};
   }
   dialog.oncancel=e=>{e.preventDefault();if(finished)dialog.querySelector('button:last-of-type').click();else dialog.close()};
-  dialog.showModal();
+  // 立即记录通关和奖励，等落球、升降完成后再让结算按钮接收输入。
+  winDue=won?0:null;
+  if(!won)dialog.showModal();
 }
+dialog.addEventListener('keydown',e=>{
+  if(e.repeat&&dialog.classList.contains('won')&&(e.key==='Enter'||e.key===' '))e.preventDefault();
+});
 function help(){
+  if(lab){
+    openPanel(level.name,'救援手册','交换相邻方块凑三连。清空一列，配重入篮后拉起海龟。'
+      +lab.help+'不用提示，'+(level.par+(level.next?.par||0))+' 步内获救得三星。使用提示后本局最多一星。',
+      [['继续救援',()=>{}],['切换样板',sampleMenu]]);
+    return;
+  }
   if(level?.storm){
     openPanel('风暴杯 · 组合技','相邻道具直接交换','不必凑三连。海星配浮标，横扫海星落点及上下两排。双海星各自炸开两格内的菱形区域。双浮标同时清掉各自的行和列。清空整列让金球和珍珠入篮，达标救出海龟。',[['继续比赛',()=>{}],['风暴杯选关',()=>cupList()]]);
     const note=document.createElement('p');
@@ -375,45 +416,21 @@ function roster(page=Math.floor(saved.current/16)){
   }
   dialog.querySelector('p').after(grid,pages);
 }
-function replay(){load(number,dailyDay)}
-/** 结算时只读已保存的最高星。按钮立即可用，切换面板后旧动画自动销毁。 */
-function celebrate(stars,previous){
-  const stats=RescueFx.chapterScore(ls,saved,level.chapter,previous,stars);
-  dialog.classList.add('arrival');
-  const before=dialog.querySelector('h2'),header=dialog.querySelector('b');
-  const node=(tag,cls,text='')=>{
-    const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
-  };
-  header.className='result-label';
-  header.textContent=String(number+1).padStart(2,'0')+'  ·  '+level.name;
-  const sky=node('div','award-sky');
-  const row=node('div','award-stars');
-  row.setAttribute('aria-hidden','true');
-  for(let i=0;i<3;i++)row.appendChild(node('i',i<stars?'earned':'empty'));
-  header.appendChild(node('span','star-text','★'.repeat(stars)+'☆'.repeat(3-stars)));
-  sky.appendChild(row);
-  if(stars===3){
-    for(let i=0;i<16;i++){
-      const bit=node('i','confetti');
-      bit.style.cssText='--x:'+(3+i*29%94)+'%;--d:'+(i*131%460)+'ms;--paint:'+['#fe9f64','#a2fff5','#fff78c','#ff91b5'][i%4];
-      sky.appendChild(bit);
-    }
+function replay(){if(lab)openSample(lab.key);else load(number,dailyDay)}
+function sampleMenu(){
+  openPanel('冰湾三消  /  五槽试航','选择试玩关','星级仅在本页保留，主线进度不变。',
+    [finished?['重玩本关',replay]:['继续救援',()=>{}]]);
+  const grid=document.createElement('div');grid.className='lab-grid';
+  for(const item of lab.choices()){
+    const btn=document.createElement('button'),tag=document.createElement('small');
+    btn.textContent=item.title;tag.textContent=item.stars||item.tag;
+    if(item.stars)tag.className='lit';
+    btn.appendChild(tag);btn.onclick=()=>openSample(item.id);
+    if(item.id===lab.key)btn.setAttribute('aria-current','true');
+    grid.appendChild(btn);
   }
-  before.before(sky);
-  const chapter=node('div','chapter-score');
-  const title=node('div','chapter-line');
-  title.append(node('span','',level.chapter+(stats.complete?' · 全章三星！':'')),
-    node('span','', (stats.gain?'+'+stats.gain+' ★  ·  ':'')+stats.total+' / '+stats.max+' 星'));
-  const track=node('div','progress-track');
-  const bar=node('div','progress-fill');
-  bar.style.setProperty('--before',String((stats.total-stats.gain)/Math.max(1,stats.total)));
-  bar.style.width=(stats.total/stats.max*100)+'%';
-  track.appendChild(bar);chapter.append(title,track);
-  dialog.querySelector('button').before(chapter);
-  if(combo>=2){
-    const detail=dialog.querySelector('p');
-    detail.prepend(node('span','peak',combo+' 连消 · '));
-  }
+  dialog.querySelector('p').before(grid);
+  grid.querySelector('[aria-current]').focus();
 }
 function dispatchPanel(){
   resetInput();
@@ -436,6 +453,7 @@ function settleTide(){
   if(a.reject){sync();return}
   if(a.dispatch)side=a.to;
   else{board=a.board;hammer=a.hammer;basket=a.basket}
+  if(lab)lab.restore(lab.lower);
   if(level.reserve&&canRoute()&&side<0){
     say('暂存 2 颗金球 · 点暂存槽分配');sync();
     if(!a.dispatch&&(!remaining()||!T.options(board,hammer).next().value||T.height(historySteps.at(-1).board,2))){
@@ -455,6 +473,22 @@ function settleTide(){
     if(win){
       if(level.storm){say('救援成功，单步最高 '+combo+' 块');cupWin();return}
       const stars=usedHint?1:historySteps.length<=level.par?3:2;
+      if(lab){
+        if(level.next){
+          say('第一湾获救，第二湾还有 '+(remaining()+level.next.par)+' 步');
+          openPanel('双湾接力 · 1 / 2','第一只上岸啦！','还剩 '+(remaining()+level.next.par)+' 步。第二湾从空篮开始，再救出一只海龟。',[
+            ['前往第二湾',()=>{
+              level=lab.nextStage(level);board=level.board;basket=[];finished=false;
+              resetInput();say(level.tip);sync();
+            }],['撤回上一步',rewind]],true);
+          return;
+        }
+        lab.record(stars);
+        say(level.stage===2?'两只海龟都获救了！':'小海龟获救！');
+        openPanel(level.name,level.stage===2?'两只海龟都上岸啦！':'小海龟上岸啦！',historySteps.length+' 步 · '+points+unit()+'入篮',
+          [[lab.next?'下一关':'查看试航成绩',()=>lab.next?openSample(lab.next):sampleMenu()],['切换样板',sampleMenu],['重玩本关',replay]],true);
+        showArrival(dialog,{title:level.name,stars,combo});return;
+      }
       if(dailyDay!==null){
         const award=Port.complete(saved,dailyDay,stars);save();
         const text=award?'建材 +'+award+' · 连续救援 '+saved.port.streak+' 天':'本日奖励已领取 · 可继续练习';
@@ -481,7 +515,8 @@ function settleTide(){
         const info=document.createElement('div');info.className='loot';info.textContent=reward;
         dialog.insertBefore(info,dialog.querySelector('button'));
       }
-      celebrate(stars,previous);
+      showArrival(dialog,{title:String(number+1).padStart(2,'0')+'  ·  '+level.name,stars,combo,
+        chapter:level.chapter,stats:RescueFx.chapterScore(ls,saved,level.chapter,previous,stars)});
     }else{
       say(level.targets?[summary(board),tasks(board)].filter(Boolean).join(' · '):targetText());
       openPanel(level.targets?level.name:level.name+' · '+points+' / '+level.goal,noMoves?'没有可交换的方块了':'绞盘停住了',
@@ -512,27 +547,28 @@ function settleTide(){
     say((fused?storm.names[fused]+' · ':'')+'消除 '+a.cleared+' 块 · '+targetText());sync();return;
   }
   const chain=a.scores.at(-1);
-  const feedback=a.rounds.some(r=>r.bursts.length)?'海星爆破':a.rounds.some(r=>r.waves.length)?'浮标横扫':a.rounds.some(r=>r.cracked.length)?'薄冰碎了，里面的方块还在':'清空整列才能入篮';
-  say((chain.chain>1?chain.chain+' 连消 · ':'')+(gain?'入篮 +'+gain+unit():feedback)+' · '+targetText()+(hammer&&!T.options(board,false,level.storm).next().value?'，试用锤子':''));
+  const feedback=a.rounds.some(r=>r.fed)?'储备排已落下':a.rounds.some(r=>r.cracked.some(i=>T.inner(r.before[i])))?'已露出内层':a.rounds.some(r=>r.bursts.length)?'海星爆破':a.rounds.some(r=>r.waves.length)?'浮标横扫':a.rounds.some(r=>r.cracked.length)?'薄冰碎了，里面的方块还在':'清空整列才能入篮';
+  say((a.rounds.some(r=>r.camera?.rise)?'上方方块已落入 · ':'')+(chain.chain>1?chain.chain+' 连消 · ':'')
+    +(gain?'入篮 +'+gain+unit():feedback)+' · '+targetText()+(hammer&&!T.options(board,false,level.storm).next().value?'，试用锤子':''));
   sync();
 }
 function mapAfterWin(){load(number,null,()=>map(Chart.chapterOf(number)))}
 // 禁用的空格仍可能收到 pointerdown。只有两个实际方块才能进入交换预览。
-const occupied=(b,i)=>!!b?.[i]&&b[i]!=='.';
+const occupied=(b,i)=>!!b?.[i]&&b[i]!=='.'&&!T.queued(b[i]);
 function pointerMove(e){
   if(!drag||e.pointerId!==drag.id)return;
   const factor=420/$('canvas').getBoundingClientRect().width;
   const dx=(e.clientX-drag.x)*factor,dy=(e.clientY-drag.y)*factor;
   const dist=Math.max(Math.abs(dx),Math.abs(dy)),i=drag.i;
   const j=i+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):5*Math.sign(dy));
-  drag.moved=dist>9;drag.to=drag.moved&&occupied(board,i)&&T.near(i,j)&&occupied(board,j)?j:null;
+  drag.moved=dist>9;drag.to=drag.moved&&occupied(board,i)&&T.near(i,j)&&occupied(board,j)&&(!lab||lab.visible(j))?j:null;
   drag.frac=drag.to!==null?clamp(dist/48):0;
   if(drag.last!==drag.to){
     drag.last=drag.to;
     drag.preview=drag.to===null?null:T.move(board,[i,drag.to],hammer,level.storm)?.rounds[0];
   }
 }
-for(let i=0;i<30;i++){
+for(let i=0;i<(lab?40:30);i++){
   const b=button(X(i)-24,Y(i)-24,48,48,'',e=>{if(e.detail===0)choose(i)});
   b.className='cell';
   b.onpointerenter=e=>{if(e.pointerType!=='touch'&&!e.buttons)showTileTip(i,true)};
@@ -554,6 +590,8 @@ for(let i=0;i<30;i++){
     perform([i,to],frac);
   };
   b.onpointercancel=b.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+  // 触控交换由 pointerup 结算，阻止同一次触控再点到刚弹出的上岸按钮。
+  if(lab)b.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   buttons.push(b);
 }
 const gate=button(146,516,252,48,'切换中列',()=>{
@@ -564,11 +602,18 @@ const gate=button(146,516,252,48,'切换中列',()=>{
   say('中列 '+T.weight(level,2)+' 点给'+animals[side]+' · 切换不扣步');sync();
 });
 const menu=button(160,7,143,48,'选择关卡',()=>{
+  if(lab){sampleMenu();return}
   if(level.storm){cupList();return}
   if(dailyDay===null){map();return}
   openPanel('每日挑战 · '+level.name,'连续救援奖励','悬停或轻点特殊块可查看效果，不影响星级。每天首次挑战成功得 1 份建材。每连续七天，第 3 天额外得 1 份，第 7 天额外得 3 份。重玩只更新今日最高星。',[['继续挑战',()=>{}],['返回救援港',()=>visitPort()]]);
 });
-const home=button(4,6,151,49,'我的救援港',()=>visitPort());
+const home=button(4,6,151,49,lab?'返回三消主线':'我的救援港',()=>{
+  if(lab)location.href='tide.html#home';
+  else visitPort();
+});
+const peek=lab&&button(147,117,254,37,'查看上方两行',()=>{
+  resetInput();lab.switchView();say(lab.top?'已显示下方六行':'已显示上方六行');sync();
+});
 const port=createPortView(view,saved,{resume,deck:showHome,challenge:depart,cup:cupList,persist:save,select:roster,storage:()=>storageOK,ranking,player:Progression.players[slot]});
 const audioButton=button(309,8,46,47,'关闭声音',()=>{muted=!muted;saved.silent=muted;save();tone(490,670);sync()});
 const restart=button(359,8,47,47,'重玩本关',replay);
@@ -587,7 +632,18 @@ function drawTool(x,y){
     line(-7,-8,6,-8,white,2);
   },.64);
 }
+function showingWin(){
+  return winDue!==null||finished&&dialog.open&&dialog.classList.contains('won');
+}
 function footer(){
+  if(showingWin()){
+    const result=level.targets?summary(board):'配重 '+T.count(level,board)+' / '+level.goal;
+    box(14,654,392,78,20,navy,gold,2);
+    label(level.next?'第一湾救援成功':level.stage===2?'两只海龟都上岸啦！':'救援成功！',210,679,23,gold);
+    label(result+'  ·  用了 '+historySteps.length+' 步',210,710,16,white);
+    for(const x of [51,369])shine(x,682,10,gold);
+    return;
+  }
   const score=anim?.scores?.[anim.seen];
   if(!level.storm&&(level.targets||level.turtle)&&score?.chain>1)fx.meter(score,0,true);
   else{box(9,651,402,25,12,'#0b597bd9');label(message,210,664,message.length>23?13:14)}
@@ -627,7 +683,7 @@ function tank(t,b,run){
   for(const x of [151,395])oval(x,170,3,3,'#d6fcff');
   if(!level.targets)path('M153 519L185 540H359L391 519Z','#d3ffff8f','#114f69',2);
   const top=Math.min(...level.balls.map((n,c)=>ballY(b,c)-26*(n-1)));
-  if(!run&&!anim&&top>=264&&!level.targets){
+  if(!showingWin()&&!lab&&!run&&!anim&&top>=264&&!level.targets){
     const intro=number===0&&!historySteps.length;
     const heading=level.beacon!=null&&!T.height(b,level.beacon)?'灯珠已入篮':level.beacon!=null?'清空金环灯珠下方的整列':level.storm?(/[E-H1-4]/.test(b)?'相邻道具可直接交换':'金球 1 点 · 粉珠 2 点'):level.turtle?(level.clearStars?'引爆全部海星':level.challenge?'无锤挑战':number===20?'海星也能参加同色三消':/[1-4]/.test(b)?'海星能引爆浮标':'海星能炸开周围九格'):dailyDay!==null?'每日挑战 · '+level.name:number>=8?(level.pearls.length?'珍珠 2 点 · 金球 1 点':'薄冰 · 首次消除只碎冰'):intro?'滑动方块 · 同色三连':number===1&&!historySteps.length?'下落也能触发连消':number===2&&!historySteps.length?'四连 · 打穿一列':number===3&&!historySteps.length?'交叉消除 · 十字清场':'救援目标';
     box(157,175,230,74,14,'#082e4bd9','#75cfe278',1.5);
@@ -636,7 +692,20 @@ function tank(t,b,run){
   }
 }
 function piece(x,y,k,lit,angle,s){
+  if(T.queued(k)){
+    local(x,y,()=>{
+      box(-21,-21,42,42,9,'#152e58','#91dcff',1.6);
+      tile(0,-5,T.color(k),false,0,.59);
+      path('M-7 11L0 16L7 11',null,gold,3);
+    },0,s);
+    return;
+  }
   tile(x,y,T.color(k),lit,angle,s);
+  if(T.inner(k))local(x,y,()=>{
+    box(-21,-22,42,44,10,'transparent',gold,3);
+    box(1,1,23,23,6,navy,gold,2);
+    tile(12,12,T.inner(k),false,0,.43);
+  },angle,s);
   if(T.star(k))local(x,y,()=>{
     box(-22,-22,44,45,10,'transparent',lit?'#fff':gold,2.5);
     reef.star(11,-11,.92,angle-.22);
@@ -673,6 +742,12 @@ function cargo(c,k,x,y,s=1){
   (k===0&&level.pearls.includes(c)?pearl:ball)(x,y,s);
 }
 function drawBoard(t,b,pair,f,r,u){
+  if(lab?.lower){
+    g.save();g.beginPath();g.rect(145,214,256,288);g.clip();
+    drawPieces(t,b,pair,f,r,u);g.restore();
+  }else drawPieces(t,b,pair,f,r,u);
+}
+function drawPieces(t,b,pair,f,r,u){
   if(pair&&(!occupied(b,pair[0])||!occupied(b,pair[1])))pair=null;
   const q=clamp(u/.23),fall=clamp((u-.20)/.29);
   if(r){
@@ -688,7 +763,8 @@ function drawBoard(t,b,pair,f,r,u){
     }
     for(const {i,to} of r.drops){
       const settle=i===to?0:Math.sin(Math.PI*clamp((u-.45)/.08))*2;
-      piece(X(i),mix(Y(i),Y(to),fall*fall)-settle,r.after[to],false,0,.96);
+      const cover=u<.18&&(T.inner(b[i])||T.queued(b[i]));
+      piece(X(i),mix(Y(i),Y(to),fall*fall)-settle,cover?b[i]:r.after[to],false,0,.96);
     }
     fx.shards(r,u,X,Y);
     if(r.fusion)storm.effect(r,u,X,Y);
@@ -718,7 +794,7 @@ function drawBoard(t,b,pair,f,r,u){
     }
     return;
   }
-  for(let i=0;i<30;i++)if(b[i]!=='.'&&!pair?.includes(i)){
+  for(let i=0;i<b.length;i++)if(b[i]!=='.'&&!pair?.includes(i)){
     const lit=drag?.moved?drag.preview?.hit.includes(i):selected===i||hinted.includes(i)||drag?.i===i;
     piece(X(i),Y(i),b[i],lit,0,lit?.955+.04*Math.sin(t*7):.96);
   }
@@ -804,7 +880,7 @@ function drawHarbor(t,b,pair,frac,r,u,bank,a,dt){
   box(147,122,254,29,14,navy);
   label(tasks(r&&bank>.5?r.after:b)||'左两列给海豹　右两列给企鹅',274,137,15,gold);
   tank(t,b,r);
-  if(!anim&&Math.max(...level.balls.map((n,c)=>T.height(b,c)*48+26*(n-1)))<236){
+  if(!showingWin()&&!anim&&Math.max(...level.balls.map((n,c)=>T.height(b,c)*48+26*(n-1)))<236){
     box(158,176,228,61,12,'#103553e8');
     label(level.reserve?(T.height(b,2)?'中列清空后 · 金球暂存':'点暂存槽 · 免费改派'):number===16?'两边都要达到目标':'中列可分流 · 入篮后锁定',272,195,16,gold);
     label('金球 1 点 · 粉珠 2 点',272,220,14);
@@ -880,7 +956,7 @@ function scene(t,dt){
       if(a.seen!==index){
         a.seen=index;
         const n=index+1-Number(a.smash);
-        const type=r.fusion?storm.names[r.fusion]:r.bursts.length?burstTitle(r):r.waves.length?'浮标横扫':r.cracked.length?'薄冰碎裂':r.beams.some(x=>x.cross)?'十字清场':r.beams.length?'四连穿透':n>1?n+' 连消！':n?'三消':'破冰';
+        const type=r.fusion?storm.names[r.fusion]:r.bursts.length?burstTitle(r):r.waves.length?'浮标横扫':r.cracked.some(i=>T.inner(r.before[i]))?'彩贝换色':r.cracked.length?'薄冰碎裂':r.beams.some(x=>x.cross)?'十字清场':r.beams.length?'四连穿透':n>1?n+' 连消！':n?'三消':'破冰';
         say((n>1&&!type.includes('连消')?n+' 连消 · ':'')+type+' · '+(level.reserve&&T.height(b,2)&&!T.height(r.after,2)?'金球进入暂存槽':r.to>r.from?'入篮 +'+(r.to-r.from)+unit():'消除 '+(r.hit.length-r.cracked.length)+' 块'));
         if(r.fusion)tone(180,1560,.47);
         else if(r.bursts.length)tone(1400,180,.39);
@@ -891,6 +967,7 @@ function scene(t,dt){
     }else if(!a.smash){pair=a.action;frac=mix(a.offset,1,smooth(clamp(dt/.15)))}
   }else if(anim?.reject){pair=anim.action;frac=anim.offset?anim.offset*(1-smooth(clamp(dt/.26))):Math.sin(Math.PI*clamp(dt/.26))*.87}
   else if(drag&&drag.to!==null&&!armed){pair=[drag.i,drag.to];frac=drag.frac}
+  lab?.drawFrame(r,u);
   const bank=r?smooth(clamp((u-.54)/.22)):0;
   const points=r?mix(r.from,r.to,bank):T.count(level,b);
   if(r&&r.to>r.from&&bank>0&&!r.heard){r.heard=true;tone(840,1340,.23)}
@@ -912,8 +989,11 @@ function scene(t,dt){
   pulley(96,144,21,-13*progress);pulley(289,144,21,-13*progress);
   if(level.turtle){
     reef.rescue(585-progress*279,t,progress>=1);
-    box(147,117,254,37,15,navy);
-    label(level.beacon!=null?lampText(r&&bank>.5?r.after:b)+(level.hammer?'':' · 无锤'):level.storm?'单步最高 '+livePeak+' / '+level.gold+' 块  ·  '+(usedHint?'练习中':livePeak>=level.gold?'可夺金':'冲金'):level.clearStars?'清星挑战  ·  剩余 '+starCount+' 颗海星':level.challenge?'无锤挑战  ·  仅靠交换过关':level.chapter+'  ·  海星爆破 3 × 3',274,136,16,gold);
+    if(lab)lab.preview(r&&u>.45?r.after:b,piece);
+    else{
+      box(147,117,254,37,15,navy);
+      label(level.beacon!=null?lampText(r&&bank>.5?r.after:b)+(level.hammer?'':' · 无锤'):level.storm?'单步最高 '+livePeak+' / '+level.gold+' 块  ·  '+(usedHint?'练习中':livePeak>=level.gold?'可夺金':'冲金'):level.clearStars?'清星挑战  ·  剩余 '+starCount+' 颗海星':level.challenge?'无锤挑战  ·  仅靠交换过关':level.chapter+'  ·  海星爆破 3 × 3',274,136,16,gold);
+    }
   }else seal(585-progress*279,t,progress>=1);
   if(progress>=1)for(let i=0;i<5;i++)shine(15+i*28,203-14*Math.sin(i*4+t*4),6+3*Math.sin(i+t*5),i%2?white:gold);
   tank(t,b,r);
@@ -951,10 +1031,10 @@ function scene(t,dt){
     if(!level.turtle)fx.meter(a.scores[a.seen],u);
   }else if(r&&(r.bursts.length||r.cracked.length||r.waves.length||r.beams.length||a.seen>=1||r.to>r.from)){
     const chain=a.seen+1-Number(a.smash);
-    const text=r.bursts.length?burstTitle(r):r.waves.length?'浮标横扫':r.cracked.length?'薄冰碎裂':chain>1?chain+' 连消':r.beams.length?r.beams.some(x=>x.cross)?'十字爆破':'四连穿透':'+'+(r.to-r.from)+unit();
+    const text=r.bursts.length?burstTitle(r):r.waves.length?'浮标横扫':r.cracked.some(i=>T.inner(r.before[i]))?'彩贝换色':r.cracked.length?'薄冰碎裂':chain>1?chain+' 连消':r.beams.length?r.beams.some(x=>x.cross)?'十字爆破':'四连穿透':'+'+(r.to-r.from)+unit();
     box(13,179,118,35,17,'#083651e6');label(text,72,197,17,gold);
   }
-  topBar(points,number,level,remaining(),'冰湾三消');footer();
+  topBar(points,number,level,remaining(),'冰湾三消',lab?level.name:undefined);footer();
 }
 const deck=createVoyageView(view,saved,{slot,reef,penguin,save,openPanel,load,map,visitPort,
   resume,port,resetInput,storage:()=>storageOK,active:()=>!finished&&historySteps.length>0});
@@ -967,11 +1047,16 @@ function tick(now){
   scene(fx.reduce.matches?0:now*.001,dt);
   box(2,3,154,54,15,navy);box(10,10,142,41,18,'#126482','#4dacc1',1.2);
   path('M22 31L35 19L48 31H44V42H26V31Z',gold);
-  box(32,33,6,9,1,navy);label(slot?Progression.players[slot]+' · 港口':'救援港',91,31,slot?15:18);
-  if(Port.balance(saved)>=(Port.projects[saved.port.built]?.[1]??Infinity))oval(134,21,5,5,'#ff7553',white,1);
+  box(32,33,6,9,1,navy);label(lab?'主线':slot?Progression.players[slot]+' · 港口':'救援港',91,31,slot?15:18);
+  if(!lab&&Port.balance(saved)>=(Port.projects[saved.port.built]?.[1]??Infinity))oval(134,21,5,5,'#ff7553',white,1);
   if(dailyDay!==null){
     box(161,8,146,45,15,navy);
     label((level.storm?'杯赛':'每日')+' · '+level.name+(level.storm?' ▾':''),234,31,level.storm?14:16,gold);
+  }
+  // 从完整画面开始计时，减少动态效果模式也保留观察时间。
+  if(winDue!==null&&!document.hidden){
+    if(!winDue)winDue=performance.now()+WIN_HOLD_MS;
+    else if(now>=winDue){winDue=null;dialog.showModal()}
   }
   if(anim&&dt>=anim.duration)settleTide();
   requestAnimationFrame(tick);
@@ -983,6 +1068,7 @@ function followLink(){
   const arg=location.hash.slice(1);
   const n=front||harbor||cup?saved.current:ls.findIndex(l=>l.link===Number(arg)||l.id===arg);
   if(!Number.isInteger(n)||!ls[n])return false;
+  winDue=null;
   if(front)showHome();
   else{
     dialog.close();
@@ -994,10 +1080,15 @@ function followLink(){
   try{history.replaceState({deck:front},'',location.pathname+location.search)}catch(error){console.warn('无法移除直达关号',error.name)}
   return true;
 }
-window.addEventListener('hashchange',followLink);
-if(!followLink()){
-  if(history.state?.deck===false)load(saved.current);
-  else showHome();
+if(lab){
+  const openLink=()=>{const id=location.hash.slice(1);openSample(id);if(!id)sampleMenu()};
+  window.addEventListener('hashchange',openLink);openLink();
+}else{
+  window.addEventListener('hashchange',followLink);
+  if(!followLink()){
+    if(history.state?.deck===false)load(saved.current);
+    else showHome();
+  }
 }
 requestAnimationFrame(tick);
 })();

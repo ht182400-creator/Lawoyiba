@@ -73,6 +73,66 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       assert.deepEqual(errors,[]);
       log('PASS INPUT-01 empty mouse and touch drag, cancel, undo, level 6 three stars, selection and dual baskets');
     }
+    // 从胜利结算写入到弹窗真正打开计时，避免把消除和落球的时间计入停留。
+    async function winPauseCheck(root){
+      const lab=require('./board-lab');
+      const panel=page.locator('dialog');
+      const swap=async a=>{for(const i of a)await cell(i).press('Enter')};
+      const waitWin=()=>page.waitForFunction(()=>document.querySelector('dialog.won:not([open])'));
+      const observe=()=>page.evaluate(()=>{
+        const d=document.querySelector('dialog');
+        window.winClock={};
+        new MutationObserver(()=>{
+          if(d.classList.contains('won'))window.winClock.start??=performance.now();
+          if(d.open)window.winClock.end??=performance.now();
+        }).observe(d,{attributes:true,attributeFilter:['class','open']});
+      });
+      if(root.startsWith('file:'))await page.context().setOffline(true);
+      for(const reducedMotion of ['no-preference','reduce']){
+        const main=reducedMotion==='reduce';
+        await page.emulateMedia({reducedMotion});
+        await page.goto(root+(main?'tide.html#1':'board-lab.html#peak'));
+        if(main)await ready();
+        const path=main?T.solve(levels[0],levels[0].board,false,levels[0].moves):lab.peak.route;
+        await play(path[0]);
+        await observe();
+        await touch(...path[1]);
+        await waitWin();
+        assert.equal(await page.locator('.cell:enabled').count(),0);
+        assert.ok(await page.getByRole('button',{name:'提示'}).isDisabled());
+        if(main){
+          const record=await page.evaluate(()=>localStorage.getItem('seal.tide.v2'));
+          assert.equal(S.decode(record,levels).best[0],3);
+        }
+        await page.touchscreen.tap(196,542);
+        await snap(main?'logs/win6-main':'logs/win6-lab');
+        await panel.waitFor({state:'visible'});
+        const delay=await page.evaluate(()=>window.winClock.end-window.winClock.start);
+        assert.ok(delay>=1490,'结算过早 '+delay);
+        assert.equal(await panel.locator('.earned').count(),3);
+        const blocked=await panel.locator('button').first().evaluate(el=>
+          !el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true})));
+        assert.ok(blocked);
+        await page.waitForTimeout(450);
+        assert.ok(await panel.isVisible());
+        assert.ok((await page.locator('#status').textContent()).startsWith(main?levels[0].name:lab.peak.name));
+        await panel.locator('button').first().tap();
+        await page.waitForFunction(name=>document.querySelector('#status').textContent.startsWith(name),main?levels[1].name:lab.steps.name);
+        log('PASS FX-05 '+reducedMotion+' hold '+Math.round(delay)+' ms, explicit next');
+      }
+      await page.goto(root+'board-lab.html#relay');
+      await play(lab.relay.first);await swap(lab.relay.route[1]);await waitWin();
+      await page.goto(root+'board-lab.html#steps');
+      await page.waitForTimeout(1800);
+      assert.ok(!(await panel.isVisible()));
+      assert.ok((await page.locator('#status').textContent()).startsWith(lab.steps.name));
+      assert.deepEqual(errors,[]);log('PASS FX-05 relay navigation cancels pending result');
+    }
+    if(process.argv.includes('--win-only')||process.argv.includes('--win-file')){
+      const arg=process.argv.indexOf('--win-file');
+      await winPauseCheck(arg<0?origin:new URL('.',pathToFileURL(join(process.argv[arg+1],'tide.html'))).href);
+      return;
+    }
     if(process.argv.includes('--input-only')){await emptyDragCheck();return}
     // 独立进行无鼠标通关，逐关轮换屏幕，检查结算按钮实际可达。
     if(process.argv.includes('--keyboard-only')){
@@ -833,8 +893,8 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       // 仅改写这个独立页面的撤回快照，正式包和玩家数据保持原样。
       await testPage.route('**/tide.js',async route=>{
         const response=await route.fetch();
-        const body=(await response.text()).replace('historySteps.push({board,hammer,combo,basket,side})',
-          'historySteps.push({board,hammer,combo,basket:[0,0],side})');
+        const body=(await response.text()).replace('historySteps.push({board,hammer,combo,basket,side,top:lab?.top})',
+          'historySteps.push({board,hammer,combo,basket:[0,0],side,top:lab?.top})');
         await route.fulfill({response,body});
       });
       await testPage.reload();await testPage.goto(origin+'tide.html#1');
@@ -852,11 +912,144 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
       await testPage.close();assert.deepEqual(errors,[]);
       log('PASS CAP-19 corrupt undo rejected, current board, stars and restart');
     }
+    async function boardLabCheck(labUrl=origin+'board-lab.html'){
+      const samples=require('./board-lab'),p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+      p.on('pageerror',e=>errors.push(String(e)));
+      const status=p.locator('#status'),panel=p.locator('dialog');
+      const button=name=>p.getByRole('button',{name,exact:typeof name==='string'});
+      const cell=i=>p.locator('.cell').nth(i);
+      const ready=()=>p.waitForFunction(()=>document.querySelector('dialog').open||!document.querySelector('[aria-label="提示"]').disabled);
+        const tapSwap=async([a,b])=>{
+          const before=Number((await status.textContent()).match(/剩余(\d+)步/)[1]);
+          await cell(a).tap();await cell(b).tap();
+          await p.waitForFunction(n=>document.querySelector('#status').textContent.includes('剩余'+n+'步'),before-1);
+          await ready();
+        };
+      const art=()=>p.evaluate(async()=>{
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const crop=document.createElement('canvas');crop.width=141*3;crop.height=360*3;
+        crop.getContext('2d').drawImage(document.querySelector('canvas'),0,255*3,crop.width,crop.height,0,0,crop.width,crop.height);
+        return crop.toDataURL();
+      });
+      const stars=()=>panel.locator('.award-stars .earned').count();
+      try{
+        if(labUrl.startsWith('file:'))await p.context().setOffline(true);
+        await p.goto(labUrl+'#long');
+        assert.equal(await p.locator('canvas').count(),1);
+        assert.equal(await p.locator('.cell:visible').count(),30);
+        assert.equal(await cell(0).isVisible(),false);
+        const water=await art();
+        await button('查看上方两行').press('Enter');
+        assert.equal(await cell(0).isEnabled(),true);
+        assert.equal(await cell(39).isVisible(),false);
+        assert.equal(await art(),water);
+        for(const i of samples.long.first)await cell(i).press('Enter');
+        await ready();assert.equal(await cell(0).isVisible(),false);assert.match(await status.textContent(),/剩余4步/);
+        await button('撤回').tap();await ready();
+        assert.equal(await cell(0).isEnabled(),true);assert.match(await status.textContent(),/剩余5步/);
+        await button('查看下方两行').tap();
+
+        await p.emulateMedia({reducedMotion:'no-preference'});
+        const cdp=await p.context().newCDPSession(p);
+        const points=[];
+        for(const i of samples.long.first){
+          const rect=await cell(i).boundingBox();points.push({x:rect.x+rect.width/2,y:rect.y+rect.height/2});
+        }
+        for(const [type,touchPoints] of [['touchStart',[points[0]]],['touchMove',[points[1]]],['touchEnd',[]]])
+          await cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+        await p.getByRole('button',{name:'查看上方两行'}).and(p.locator(':disabled')).waitFor();
+        await ready();assert.match(await status.textContent(),/上方方块已落入/);
+        await p.emulateMedia({reducedMotion:'reduce'});
+        const [,setup,release,finish]=samples.long.route;
+        await tapSwap(setup);await tapSwap(release);
+        assert.match(await status.textContent(),/入篮3/);assert.notEqual(await art(),water);
+        await button('撤回').tap();await ready();assert.equal(await art(),water);
+        await tapSwap(release);await tapSwap(finish);
+        assert.match(await panel.locator('h2').textContent(),/小海龟上岸/);assert.equal(await stars(),3);
+
+        await p.setViewportSize({width:320,height:568});
+        await panel.getByRole('button',{name:'切换样板',exact:true}).tap();await button(/密排冰湾/).tap();
+        const stage=await p.locator('canvas').boundingBox();
+        assert.ok(stage.x>=0&&stage.x+stage.width<=320&&stage.y+stage.height<=568);
+        assert.equal(await p.locator('.cell:visible').count(),30);
+        assert.equal(await button('查看上方两行').count(),0);
+        for(const action of samples.dense.route)await tapSwap(action);
+        assert.equal(await stars(),3);
+        await panel.getByRole('button',{name:'重玩本关',exact:true}).tap();await button('提示').tap();
+        assert.match(await status.textContent(),/沿箭头交换/);
+        for(const action of samples.dense.route)await tapSwap(action);
+        assert.equal(await stars(),1);
+        assert.equal(await p.evaluate(()=>localStorage.length),0);
+        assert.deepEqual(errors,[]);log('PASS LAB-03 shared stage, fixed turtle lift, vertical view, undo, touch, keyboard and both 3-star routes');
+        await p.goto(labUrl);
+        const grid=panel.locator('.lab-grid');
+        await grid.waitFor();
+        assert.equal(await grid.locator('button').count(),8);
+        const bounds=await grid.boundingBox();
+        assert.ok(bounds.y>0&&bounds.y+bounds.height<568);
+        await grid.locator('button').first().tap();
+        const cells=()=>p.locator('.cell').evaluateAll(nodes=>nodes.map(el=>[el.getAttribute('aria-label'),el.disabled]));
+        for(const [key,l] of Object.entries(samples)){
+          assert.ok((await status.textContent()).startsWith(l.name));
+          const opening=await cells();
+          if(l.experiment){
+            if(key==='tide')assert.equal(await cell(5).isEnabled(),false);
+            if(key==='shell')assert.match(await cell(10).getAttribute('aria-description'),/下一层/);
+            await p.emulateMedia({reducedMotion:'no-preference'});
+            await tapSwap(l.first);
+            await p.emulateMedia({reducedMotion:'reduce'});
+            if(key==='tide')assert.equal((await cells()).filter(([s])=>s?.includes('储备')).length,5);
+            await button('撤回').tap();await ready();
+            assert.deepEqual(await cells(),opening);
+          }
+          for(const action of l.route)await tapSwap(action);
+          if(l.next){
+            await button('前往第二湾').tap();
+            assert.match(await status.textContent(),/剩余3步，入篮0/);
+            const second=await cells();
+            await button('撤回').tap();
+            assert.match(await status.textContent(),/剩余2步/);
+            await tapSwap(l.route.at(-1));await button('前往第二湾').tap();
+            assert.deepEqual(await cells(),second);
+            for(const action of l.next.route)await tapSwap(action);
+          }
+          assert.equal(await stars(),3,key);
+          await panel.getByRole('button',{name:l.next?'查看试航成绩':'下一关'}).tap();
+        }
+        assert.equal(await grid.locator('.lit').count(),8);
+        for(const key of ['surge','tide','shell','relay']){
+          const l=samples[key];
+          await grid.getByRole('button',{name:new RegExp(l.name)}).tap();
+          for(const stage of [l,l.next].filter(Boolean)){
+            if(stage===l.next)await button('前往第二湾').tap();
+            for(const action of stage.route){
+              await button('提示').tap();
+              assert.match(await status.textContent(),/沿箭头交换/);
+              await tapSwap(action);
+            }
+          }
+          assert.equal(await stars(),1);
+          await panel.getByRole('button',{name:'切换样板',exact:true}).tap();
+          assert.equal(await grid.locator('.lit',{hasText:'★★★'}).count(),8);
+        }
+        assert.equal(await p.evaluate(()=>localStorage.length),0);
+        assert.deepEqual(errors,[]);log('PASS LAB-07 eight 3-star trials, supplies, layers, relay rewind, hints and session scores at 320x568');
+      }finally{await p.close()}
+    }
+    if(process.argv.includes('--lab-only')){await boardLabCheck();return}
+    if(process.argv.includes('--lab-file')){
+      const path=process.argv[process.argv.indexOf('--lab-file')+1];
+      await boardLabCheck(pathToFileURL(join(path,'board-lab.html')).href);return;
+    }
     if(process.argv.includes('--recovery-only')){await recoveryCheck();return}
     if(process.argv.includes('--home-only')){await homeCheck();return}
     if(process.argv.includes('--album-only')){await albumCheck();return}
     if(process.argv.includes('--chapter-only')){await chapterCheck();return}
     if(!process.argv.includes('--journey-only')){
+    await winPauseCheck(origin);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto(origin+'tide.html#home');await ready();
+    await page.evaluate(()=>localStorage.clear());
     await emptyDragCheck();
     await recoveryCheck();
     await packCheck();
@@ -864,6 +1057,7 @@ const log=s=>process.stdout.write(new Date().toISOString()+' '+s+'\n');
     await legacyCheck();
     await homeCheck();
     await albumCheck();
+    await boardLabCheck();
     await chapterCheck();
     await effectsCheck();
     await islandCheck();

@@ -300,3 +300,16 @@ dialog.world-chart{width:93cqw;padding:3.2cqw;border-color:#80d8ee;background:li
 }
 main[aria-busy=true]::after{content:'正在载入航线…';position:absolute;inset:0;display:grid;place-items:center;background:#062c48ac;color:white;font:bold 4cqw system-ui;z-index:50;animation:pack-wait .18s both}
 @keyframes pack-wait{0%,95%{opacity:0}100%{opacity:1}}
+
+dialog:has(.lab-grid){width:91cqw;padding:4cqw;background:linear-gradient(#f2ffff,#d5eefb)}
+.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.2cqw;padding:2.2cqw;background:#105479;border-radius:4cqw}
+.lab-grid button{margin:0;min-width:0;padding:2.6cqw 0;border:2px solid #9beaf6;background:#e6fcff;color:#124269;font-size:4.4cqw;box-shadow:0 .65cqw #062e5d}
+.lab-grid button[aria-current]{background:#ffdf81;border-color:#fff5bb}
+.lab-grid small{display:block;margin-top:.8cqw;font-size:3.5cqw;font-weight:500;color:#285576}
+.lab-grid small.lit{color:#a85200;letter-spacing:.6cqw}
+dialog:has(.lab-grid) p{margin:3cqw 0 1cqw}
+
+@media (prefers-reduced-motion:no-preference){
+  dialog.won[open],dialog.won[open]::backdrop{animation:rescue-fade .3s ease-out both}
+}
+@keyframes rescue-fade{from{opacity:0}to{opacity:1}}

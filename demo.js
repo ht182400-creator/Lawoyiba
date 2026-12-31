@@ -190,7 +190,7 @@ function button(x,y,w,h,name,fn){
   b.style.cssText='left:'+x/4.2+'%;top:'+y/7.5+'%;width:'+w/4.2+'%;height:'+h/7.5+'%';
   b.setAttribute('aria-label',name);b.onclick=fn;$('main').appendChild(b);return b;
 }
-function topBar(points,number,level,steps,menuTitle){
+function topBar(points,number,level,steps,menuTitle,levelLabel=String(number+1).padStart(2,'0')+' · '+level.name){
   box(0,0,420,61,0,'#0a395a');
   local(30,30,()=>{
     oval(0,0,17,17,'#ff633b',white,3);oval(0,0,8,8,navy,white,2);
@@ -199,7 +199,7 @@ function topBar(points,number,level,steps,menuTitle){
   label(menuTitle||'拉我一把！',59,31,23,white,900,'left');
   if(menuTitle){
     box(163,13,139,36,17,'#106586','#51b7ce',1.4);
-    label(String(number+1).padStart(2,'0')+' · '+level.name,223,31,15,white);
+    label(levelLabel,223,31,15,white);
     path('M278 28h12l-6 7Z',white);
   }else{
     box(183,18,112,26,13,'#12547a');label('0'+(number+1)+' · '+level.name,239,31,13,'#c5faff');

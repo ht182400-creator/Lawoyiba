@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "拉我一把！ / 冰湾三消",
-  "version": "v0.13.0-preview.3",
+  "version": "v0.13.0-preview.6",
   "updated": "2026-12-31",
   "standard": ["ISTQB CTFL","ISO/IEC 29119-3","测试金字塔"],
-  "caseCount": {"automated": 182,"gap": 1,"total": 183},
+  "caseCount": {"automated": 191,"gap": 1,"total": 192},
   "cases": [
     {
       "id": "ORG-01",
@@ -1363,6 +1363,17 @@
       "status": "PASS"
     },
     {
+      "id": "FX-05",
+      "level": "浏览器",
+      "module": "tide-app.js / tide.css",
+      "technique": "状态转换",
+      "title": "获救后停留与误触保护",
+      "steps": ["触屏滑动达标并计时，验证保存、锁定输入和手动续关","在接力结算前切走，检查旧弹窗已取消"],
+      "expected": {"result": "正常和减少动态效果模式都停留约 1.5 秒，等待期间不跳关"},
+      "automation": "node browser-check.cjs --win-only",
+      "status": "PASS"
+    },
+    {
       "id": "FX-04",
       "level": "浏览器",
       "module": "tide-app.js / tide.css",
@@ -2092,6 +2103,102 @@
         "result": "仅平分获救，终章必须清星"
       },
       "automation": "node --test voyage.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-01",
+      "level": "规则",
+      "module": "board-lab.test.js / tide-rules.js",
+      "title": "两张满盘样板可三星",
+      "steps": ["核对 30 与 40 格开局，穷举最短解，逐步复核落块守恒"],
+      "expected": {"result": "开局无自消，最短解分别为 3 步与 4 步"},
+      "automation": "node --test board-lab.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-02",
+      "level": "规则",
+      "module": "board-lab.test.js / tide-rules.js",
+      "title": "八行棋盘相邻判断与跨行落块",
+      "steps": ["交换八行底部方块，检查上方方块进入底部六行及列内压紧"],
+      "expected": {"result": "八行样板处理完整棋盘，六行实例拒绝八行配置"},
+      "automation": "node --test board-lab.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-03",
+      "level": "浏览器",
+      "module": "board-lab.js / browser-check.cjs",
+      "title": "预览、跟随、撤回及离线试玩",
+      "steps": ["查看上方并核对同一画布中左侧海龟场景保持原位","触控交换后核对入篮、海龟上升与撤回后的恢复","验证两关三星、提示降星及断网运行"],
+      "expected": {"result": "视野和海龟状态随撤回恢复，两关均可三星，样板进度单独计算"},
+      "automation": "node browser-check.cjs --lab-only",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-04",
+      "level": "单元",
+      "module": "board-lab.js / tide-rules.js",
+      "title": "九张初盘与最短路线",
+      "steps": [
+        "对八关及第二湾执行求解和逐步重放"
+      ],
+      "expected": {
+        "result": "每盘至少两种最短起手，逐轮格数和配重守恒"
+      },
+      "automation": "node --test board-lab.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-05",
+      "level": "单元",
+      "module": "board-lab.js / tide-rules.js",
+      "title": "预告排与连消",
+      "steps": [
+        "检查无效交换、爆破影响范围及连续两步释放"
+      ],
+      "expected": {
+        "result": "储备不能参与消除，每次有效交换仅释放最下面的一排"
+      },
+      "automation": "node --test board-lab.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-06",
+      "level": "单元",
+      "module": "board-lab.js / tide-rules.js",
+      "title": "双层换色",
+      "steps": [
+        "验证双层命中前后的颜色及二次连消"
+      ],
+      "expected": {
+        "result": "内层留在棋盘上，按新颜色继续匹配"
+      },
+      "automation": "node --test board-lab.test.js",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-07",
+      "level": "浏览器",
+      "module": "board-lab.js / browser-check.cjs",
+      "title": "八关试玩与跨湾撤回",
+      "steps": [
+        "在 320×568 选关，逐关三星，再检查预告、双层、接力、撤回及提示"
+      ],
+      "expected": {
+        "result": "八关三星，提示后只得一星，保留本页最高分，主线存档未写入"
+      },
+      "automation": "node browser-check.cjs --lab-only",
+      "status": "PASS"
+    },
+    {
+      "id": "LAB-08",
+      "level": "单元",
+      "module": "tide-rules.js / board-lab.test.js",
+      "title": "限步分支与提示",
+      "steps": ["遍历两张预告、双层和接力两湾的全部限步分支，逐个重放可用提示"],
+      "expected": {"result": "配重守恒，最短提示与递归枚举一致，无解状态不提供错误提示"},
+      "automation": "node --test board-lab.test.js",
       "status": "PASS"
     },
     {

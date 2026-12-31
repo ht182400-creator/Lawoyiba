@@ -1,7 +1,15 @@
 'use strict';
-const Tide=(()=>{
-  const W=5,H=6,N=W*H;
+/** 五条球道共享规则。主线用六行，长棋盘样板用八行。 */
+function createTideRules(H=6,experiment=null){
+  if(H!==6&&H!==8)throw RangeError('仅支持六行和八行棋盘');
+  const W=5,N=W*H;
   const colors={E:'A',F:'B',G:'C',H:'D',a:'A',b:'B',c:'C',d:'D',1:'A',2:'B',3:'C',4:'D'};
+  // 实验关把储备排和双层块编码进棋盘，求解、提示与撤回共用同一份状态。
+  const supply=experiment==='supply',layer=experiment==='layer';
+  const queued=k=>supply&&k>='i'&&k<='l';
+  const inner=k=>layer&&({I:'B',J:'C',K:'D',L:'A'})[k];
+  if(supply)Object.assign(colors,{i:'A',j:'B',k:'C',l:'D'});
+  if(layer)Object.assign(colors,{I:'A',J:'B',K:'C',L:'D'});
   const color=k=>colors[k]||k;
   const ice=k=>k>='a'&&k<='d',buoy=k=>k>='1'&&k<='4';
   const star=k=>k>='E'&&k<='H';
@@ -19,9 +27,10 @@ const Tide=(()=>{
   /** 暂存中用 -1 表示未派送，2 表示两颗普通球各送一篮。 */
   const dispatch=(l,side)=>l.reserve&&(side===0||side===1||side===2&&l.split);
   const destinations=l=>l.split?[0,1,2]:[0,1];
-  const BOARD_CHARS=/^[A-Ha-d1-4.]{30}$/,CHALLENGES=[null,undefined,'noHammer','clearStars'];
+  const INVALID_TILE=supply?/[^A-Ha-di-l1-4.]/:layer?/[^A-La-d1-4.]/:/[^A-Ha-d1-4.]/,CHALLENGES=[null,undefined,'noHammer','clearStars'];
   const positive=n=>Number.isSafeInteger(n)&&n>0;
-  const validBoard=b=>typeof b==='string'&&BOARD_CHARS.test(b);
+  const validBoard=b=>typeof b==='string'&&b.length===N&&!INVALID_TILE.test(b)
+    &&(!supply||/^(?:[i-l]{5}){0,2}[^i-l]*$/.test(b));
   const flags=['reserve','split','switchable','hammer','clearStars','storm'];
   // 一、配置。目标个数不在这里设上限，旧格式仍要求五条球道。
   function deliveryError(l){
@@ -78,7 +87,7 @@ const Tide=(()=>{
     const issue=deliveryError(l);
     if(issue)return [issue];
     const errs=[];
-    if(!validBoard(l.board))errs.push('棋盘必须为 30 格合法字符');
+    if(!validBoard(l.board))errs.push('棋盘必须为 '+N+' 格合法字符');
     if(!positive(l.par)||!Number.isSafeInteger(l.moves)||l.moves<l.par)errs.push('步数配置异常');
     return errs;
   }
@@ -163,11 +172,11 @@ const Tide=(()=>{
       Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W))===1;
   }
   function matches(b,swap=[]){
-    const base=b.replace(/[a-d1-4E-H]/g,color);
+    const base=b.replace(/[a-d1-4E-L]/g,color);
     const groups=[];
     for(const d of [1,W]){
       for(let i=0;i<N;i++){
-        if(b[i]==='.'|| (d===1?i%W:i>=W)&&base[i-d]===base[i])continue;
+        if(b[i]==='.'||queued(b[i])|| (d===1?i%W:i>=W)&&base[i-d]===base[i])continue;
         const run=[i];
         for(let j=i+d;j<N&&(d===W||j%W!==0)&&base[j]===base[i];j+=d)run.push(j);
         if(run.length>=3)groups.push(run);
@@ -177,7 +186,7 @@ const Tide=(()=>{
     // 十字或拐角聚合到交点。四连的穿透列取换入格，自动连消取偏左/上中格。
     function beam(i,cross){
       beams.push({i,cross});
-      for(let j=0;j<N;j++)if(b[j]!=='.'&&(i%W===j%W||cross&&Math.floor(i/W)===Math.floor(j/W)))hit.add(j);
+      for(let j=0;j<N;j++)if(b[j]!=='.'&&!queued(b[j])&&(i%W===j%W||cross&&Math.floor(i/W)===Math.floor(j/W)))hit.add(j);
     }
     for(let a=0;a<groups.length;a++)for(let b=a+1;b<groups.length;b++){
       const i=groups[a].find(k=>groups[b].includes(k));
@@ -190,36 +199,45 @@ const Tide=(()=>{
     }
     return {hit:[...hit],beams,groups};
   }
-  function collapse(board,hit,smash){
+  function collapse(board,hit,smash,release){
     const affected=new Set(hit),waves=new Set(),cracked=[],bursts=[];
     // Set 遍历新增命中格，星爆和浮标相互触发，同一格只处理一次。
     for(const i of affected)if(buoy(board[i])){
       const y=Math.floor(i/W);
       waves.add(y);
-      for(let j=y*W;j<(y+1)*W;j++)if(board[j]!=='.')affected.add(j);
+      for(let j=y*W;j<(y+1)*W;j++)if(board[j]!=='.'&&!queued(board[j]))affected.add(j);
     }
     else if(star(board[i])){
       const x=i%W,y=Math.floor(i/W);
       bursts.push(i);
       for(let r=Math.max(0,y-1);r<=Math.min(H-1,y+1);r++){
         for(let c=Math.max(0,x-1);c<=Math.min(W-1,x+1);c++){
-          if(board[r*W+c]!=='.')affected.add(r*W+c);
+          if(board[r*W+c]!=='.'&&!queued(board[r*W+c]))affected.add(r*W+c);
         }
       }
     }
     const remaining=board.split(''),after=Array(N).fill('.'),drops=[];
     for(const j of affected){
-      if(ice(board[j])&&j!==smash){
+      if(inner(board[j])){
+        cracked.push(j);remaining[j]=inner(board[j]);
+      }else if(ice(board[j])&&j!==smash){
         cracked.push(j);remaining[j]=color(board[j]);
       }else remaining[j]='.';
     }
+    // 预告排自下而上释放，未轮到的格子不参与重力或消除。
+    let gate=0;
+    while(queued(board[gate]))gate+=W;
+    const fed=!!(gate&&release);
+    if(fed)gate-=W;
     for(let c=0;c<W;c++){
       let to=N-W+c;
       for(let i=to;i>=0;i-=W)if(remaining[i]!=='.'){
-        after[to]=remaining[i];drops.push({i,to});to-=W;
+        if(i<gate){after[i]=remaining[i];drops.push({i,to:i});continue}
+        after[to]=queued(remaining[i])?color(remaining[i]):remaining[i];
+        drops.push({i,to});to-=W;
       }
     }
-    return {after:after.join(''),drops,hit:[...affected],cracked,bursts,waves:[...waves]};
+    return {after:after.join(''),drops,...(fed?{fed:true}:{}),hit:[...affected],cracked,bursts,waves:[...waves]};
   }
   // 风暴挑战中两件相邻道具可以直接合击。双方均按交换后坐标结算。
   function fusion(b,a,c){
@@ -230,6 +248,7 @@ const Tide=(()=>{
     if(kind==='cross')for(const i of pair)beams.push({i,cross:true});
     for(let i=0;i<N;i++){
       if(b[i]==='.')continue;
+      if(queued(b[i]))continue;
       if(pair.some(j=>{
         const dx=Math.abs(i%W-j%W),dy=Math.abs(Math.floor(i/W)-Math.floor(j/W));
         if(kind==='cross')return !dx||!dy;
@@ -245,6 +264,7 @@ const Tide=(()=>{
     const [a,c]=action,smash=action.length===1;
     if(!Number.isInteger(a)||!b[a]||b[a]==='.')return null;
     if(smash?!hammer:!near(a,c)||b[c]==='.')return null;
+    if(queued(b[a])||queued(b[c]))return null;
     const tiles=b.split('');
     if(!smash)[tiles[a],tiles[c]]=[tiles[c],tiles[a]];
     let before=tiles.join('');
@@ -255,7 +275,7 @@ const Tide=(()=>{
       const m=!rounds.length&&fused?fused:smash&&!rounds.length?{hit:[a],beams:[],groups:[]}:matches(before,rounds.length?[]:action);
       if(!m.hit.length)break;
       if(!smash&&!rounds.length&&!m.hit.includes(a)&&!m.hit.includes(c))return null;
-      const step=collapse(before,m.hit,smash&&!rounds.length?a:-1);
+      const step=collapse(before,m.hit,smash&&!rounds.length?a:-1,!rounds.length);
       rounds.push({before,...m,...step});before=step.after;
     }
     return rounds.length?{board:before,hammer:!!hammer&&!smash,rounds,cleared:rounds.reduce((n,r)=>n+r.hit.length-r.cracked.length,0)}:null;
@@ -267,7 +287,7 @@ const Tide=(()=>{
         if(step)yield {action:[i,j],...step,hammer:h};
       }
     }
-    if(h)for(let i=0;i<N;i++)if(b[i]!=='.')yield {action:[i],...move(b,[i],true)};
+    if(h)for(let i=0;i<N;i++)if(b[i]!=='.'&&!queued(b[i]))yield {action:[i],...move(b,[i],true)};
   }
   // 优先短解，同长度下优先把锤子留到后面。
   function solve(l,b,h,limit,side=l?.start){
@@ -290,6 +310,7 @@ const Tide=(()=>{
     }
     return null;
   }
-  return {height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations,validate,validateConfig,validateCapabilities,validateState,canRoute};
-})();
-if(typeof module!=='undefined')module.exports=Tide;
+  return {queued,inner,height,count,near,matches,move,options,solve,color,ice,buoy,star,starsLeft,weight,lane,loads,won,routes,destinations,validate,validateConfig,validateCapabilities,validateState,canRoute};
+}
+const Tide=createTideRules();
+if(typeof module!=='undefined')module.exports={...Tide,createTideRules};

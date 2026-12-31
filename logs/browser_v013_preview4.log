@@ -1,0 +1,6 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 3
+
+    at boardLabCheck (browser-check.cjs:912:16)
+    at async browser-check.cjs:921:45

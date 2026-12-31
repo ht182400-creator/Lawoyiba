@@ -21,6 +21,38 @@ const RescueFx=(()=>{
 })();
 if(typeof module!=='undefined')module.exports=RescueFx;
 
+/** 主线和样板共用上岸演出，只有主线传入整章成绩。 */
+function showArrival(dialog,{title,stars,combo,chapter,stats}){
+  dialog.classList.add('arrival');
+  const node=(tag,cls,text='')=>{
+    const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
+  };
+  const header=dialog.querySelector('b');
+  header.className='result-label';header.textContent=title;
+  header.appendChild(node('span','star-text','★'.repeat(stars)+'☆'.repeat(3-stars)));
+  const sky=node('div','award-sky'),row=node('div','award-stars');
+  row.setAttribute('aria-hidden','true');
+  for(let i=0;i<3;i++)row.appendChild(node('i',i<stars?'earned':'empty'));
+  sky.appendChild(row);
+  if(stars===3)for(let i=0;i<16;i++){
+    const bit=node('i','confetti');
+    bit.style.cssText='--x:'+(3+i*29%94)+'%;--d:'+(i*131%460)+'ms;--paint:'+['#fe9f64','#a2fff5','#fff78c','#ff91b5'][i%4];
+    sky.appendChild(bit);
+  }
+  dialog.querySelector('h2').before(sky);
+  if(stats){
+    const section=node('div','chapter-score'),line=node('div','chapter-line');
+    line.append(node('span','',chapter+(stats.complete?' · 全章三星！':'')),
+      node('span','',(stats.gain?'+'+stats.gain+' ★  ·  ':'')+stats.total+' / '+stats.max+' 星'));
+    const track=node('div','progress-track'),bar=node('div','progress-fill');
+    bar.style.setProperty('--before',String((stats.total-stats.gain)/Math.max(1,stats.total)));
+    bar.style.width=(stats.total/stats.max*100)+'%';
+    track.appendChild(bar);section.append(line,track);
+    dialog.querySelector('button').before(section);
+  }
+  if(combo>=2)dialog.querySelector('p').prepend(node('span','peak',combo+' 连消 · '));
+}
+
 /** 在同一画布内绘制海岸、碎片、配重反馈。时间沿用当前操作的秒数，不创建异步任务。 */
 function createRescueFx(view){
   const {g,box,oval,local,line,path,gradient,shine,label,clamp,skins,white,navy,gold}=view;
