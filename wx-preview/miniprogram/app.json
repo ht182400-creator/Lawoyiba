@@ -1,0 +1,11 @@
+{
+  "pages":["pages/bay/index"],
+  "window":{
+    "navigationBarTitleText":"冰湾三消",
+    "navigationBarBackgroundColor":"#0a395a",
+    "navigationBarTextStyle":"white",
+    "backgroundColor":"#06243d",
+    "pageOrientation":"portrait"
+  },
+  "sitemapLocation":"sitemap.json"
+}

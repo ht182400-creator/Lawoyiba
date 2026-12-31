@@ -1,0 +1,12 @@
+PASS archive 22 files
+PASS project, local requires, JSON, 15 JS, 244978 bytes and SWC 1.4.14
+PASS WeChat WXML + WXSS
+PASS main x 68
+PASS lab x 8
+PASS daily x 7
+PASS cup x 6
+PASS save, menus, long view, undo, hints, resize
+PASS background, relay undo, touch cancel, tap exchange, 1500 ms and manual next
+PASS Canvas 2D 390 x 736
+PASS Canvas 2D 320 x 504
+PASS wx-preview 0.1

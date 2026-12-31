@@ -1,0 +1,5 @@
+<view class="stage">
+  <canvas id="bay" type="2d" class="board" disable-scroll="{{true}}"
+    bindtouchstart="start" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancel"/>
+  <view wx:if="{{error}}" class="notice"><text>{{error}}</text><button bindtap="retry">重新载入</button></view>
+</view>
